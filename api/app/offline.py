@@ -12,15 +12,17 @@ LABELS = {
     r"|(?:চালানপত্র|চালান|বিল|মেমো) (?:নম্বর|নং)[\s.:]*",
     "invoice_date": r"(?:invoice date|date of issue|issue date|issued(?: on)?|date)\b[\s:]*"
     r"|(?:চালানের |বিলের )?তারিখ[\s:]*",
-    "supplier_name": r"(?:seller|supplier|vendor|from|sold by)\b\s*:?\s*|(?:সরবরাহকারী|বিক্রেতা)(?:র নাম)?\s*:\s*",
-    "customer_name": r"(?:client|customer|buyer|bill(?:ed)? to|sold to|invoice to)\b\s*:?\s*"
+    "supplier_name": r"(?:seller|supplier|vendor|from|sold by|bill(?:ed|ing) by)\b\s*:?\s*"
+    r"|(?:সরবরাহকারী|বিক্রেতা)(?:র নাম)?\s*:\s*",
+    "customer_name": r"(?:client|customer|buyer|bill(?:ed|ing)? to|sold to|invoice to|ship(?:ped|ping)? to)\b\s*:?\s*"
     r"|(?:ক্রেতা|গ্রাহকে?)(?:র নাম)?\s*:\s*",
-    "subtotal": r"(?:sub\s*-?total|net total|net amount|total net|taxable amount)\b[\s:]*"
+    "subtotal": r"(?:sub\s*-?total|net total|net amount|total net|taxable (?:amount|total))\b[\s:]*"
     r"|(?:উপমোট|মোট মূল্য|মোট মুল্য)[\s:]*",
     "discount": r"discount\b[\s:]*",
     "shipping": r"(?:shipping|freight|delivery)\b[\s:]*",
     "tax": r"(?:(?:sales )?tax|vat|gst|total vat)\b(?!\s*(?:id|no|reg|invoice))[\s:]*|(?:ম[ুূ]সক|ভ্যাট)(?!-)[\s:]*",
-    "total": r"(?:(?:grand |invoice )?total(?: due| amount)?|amount due|balance due)\b(?!\s*(?:net|vat|tax))[\s:]*"
+    "total": r"(?:(?:grand |invoice )?total(?: due| amount)?|amount due|balance due)\b"
+    r"(?!\s*(?:net|vat|tax|quantity|qty|items))[\s:]*"
     r"|সর্বমোট[\s:]*",
 }
 ROW_END = re.compile(
@@ -29,6 +31,12 @@ ROW_END = re.compile(
 CODE = re.compile(r"\b(USD|EUR|GBP|INR|CAD|AUD|JPY|CHF|PLN|SGD|AED|IDR|BDT)\b")
 
 
+TITLE = re.compile(
+    r"(?:(?:tax|vat|sales|cash|purchase|commercial|invoice|bill|receipt|memo|challan|proof|copy|original|of"
+    r"|ক্যাশ|মেমো|চালানপত্র|চালান|কর|মূসক|বিল|রসিদ)(?:\s+|$))+",
+    re.I,
+)
+TIME = re.compile(r"\s+\d{1,2}:\d{2}(?::\d{2})?(?: ?[ap]\.?m\.?)?$", re.I)
 QUANTITY = re.compile(r"\b(qty|quantity)\b|পরিমাণ", re.I)
 MONEY_SIGN = re.compile("|".join([CODE.pattern, *map(re.escape, SYMBOLS)]))
 
@@ -74,6 +82,12 @@ def _lines(page: PageData, rows: list[list[Span]]) -> list[Line]:
     return items
 
 
+def _lone_date(rows: list[list[Span]]) -> str | None:
+    """A date on a line of its own needs no label. Any other word on the line, such as "due", rules it out."""
+    lines = (TIME.sub("", row[0][0]) for row in rows if len(row) == 1)
+    return next((t for t in lines if parse_date(t) and not (re.search(r"\d[./-]\d", t) and re.search(LETTER, t))), None)
+
+
 def _is_name(text: str) -> bool:
     return len(text) > 2 and not re.search(r"\d", text) and not any(re.match(v, text, re.I) for v in LABELS.values())
 
@@ -83,10 +97,13 @@ def _read(page: PageData) -> Draft:
     accept = dict.fromkeys(AMOUNTS, lambda t: parse_amount(t) is not None and not parse_date(t)) | {
         "invoice_number": lambda t: re.fullmatch(r"[A-Za-z]*[\-/ ]?\d[\w\-/]*", t),
         "invoice_date": parse_date,
+        "total": lambda t: parse_amount(t) and not parse_date(t),  # "Total due 0" says it is paid, not what it came to
     }
     found = {name: _after(rows, label, accept.get(name, _is_name)) for name, label in LABELS.items()}
     if rows and not found["supplier_name"]:
-        found["supplier_name"] = rows[0][0][0]
+        found["supplier_name"] = next((r[0][0] for r in rows if not TITLE.fullmatch(r[0][0])), None)
+    found["invoice_date"] = found["invoice_date"] or _lone_date(rows)
+    found["total"] = found["total"] or _after(rows, r"net total\b[\s:]*", accept["total"])
     symbol = next((s for s in (*SYMBOLS, "$", "¥") if s in (found["total"] or "")), None)
     code = CODE.search(page.text)
     found["currency"] = code[1] if code else symbol

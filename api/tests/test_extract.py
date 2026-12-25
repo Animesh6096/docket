@@ -1,6 +1,7 @@
 """AI extraction. The model is replaced, so these tests check everything around it."""
 
 import json
+from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -121,6 +122,32 @@ def test_a_table_heading_is_not_the_label_of_a_total():
     memo = PageData(1, "text", "\n".join(lines), spans)
     found = settle(extract([memo], Mock())[0][0], [memo])
     assert found["invoice_number"] == "55" and "total" not in found and len(found["line_items"]) == 2
+
+
+def test_rules_read_a_shop_receipt_with_few_labels():
+    lines = ["Purchase Proof", "Gadget House (Mirpur Branch)", "Invoice #: g1042", "Payment due 01-10-24"]
+    lines += ["13-09-24 5:13 pm", "Taxable Total : Tk900.00", "VAT : Tk0.00", "Grand Total : Tk900.00"]
+    spans = [(line, 0.1, n / 10, 0.6, n / 10 + 0.05) for n, line in enumerate(lines)]
+    shop = PageData(number=1, text="\n".join(lines), spans=spans, source="text")
+    [values] = [settle(found, [shop]) for found in extract([shop], Mock())[0]]
+    assert (values["supplier_name"], values["invoice_date"]) == ("Gadget House (Mirpur Branch)", date(2024, 9, 13))
+    assert (values["subtotal"], values["total"], values["currency"]) == (900, 900, "BDT")
+
+
+def test_rules_read_a_paid_web_order():
+    lines = [
+        "Invoice no: INV01F0   Date: 2026-01-04",
+        "Billing By   Shipping To",
+        "Far Trade   Rina",
+        "Total Quantity:   1 pc",
+    ]
+    lines += ["Net Total:   ৳1263.6", "Total Due   ৳0"]
+    cells = [(x, y, text) for y, line in enumerate(lines) for x, text in enumerate(line.split("   "))]
+    spans = [(text, x / 2, y / 10, x / 2 + 0.3, y / 10 + 0.05) for x, y, text in cells]
+    order = PageData(1, "text", "\n".join(lines), spans)
+    found = settle(extract([order], Mock())[0][0], [order])
+    assert (found["supplier_name"], found["customer_name"], found["currency"]) == ("Far Trade", "Rina", "BDT")
+    assert found["invoice_number"] == "INV01F0" and str(found["total"]) == "1263.6"
 
 
 def gemini(reason: types.FinishReason, text: str | None) -> Mock:

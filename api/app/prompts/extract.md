@@ -16,7 +16,7 @@ Fields
 - subtotal: the sum before tax. Also labelled net, net worth or taxable amount.
 - discount, shipping: only when printed as their own amount.
 - tax: the total tax amount, not a rate. If several rates are listed, use the printed tax total.
-- total: the final amount including tax. Not the cash tendered, change or balance of other invoices.
+- total: the final amount including tax. Not the cash tendered, a payment or card transaction, change or balance of other invoices. If the amount due is 0 because the invoice is paid, use the total before the payment.
 - currency: the printed code or symbol. currency_code: its ISO code. For a symbol that several countries share, such as $, use the country in the addresses. If nothing settles it, null.
 - line_items: every goods or service row in order, never a summary row. Join a description that wraps over several rows. amount is the line total before tax when both are printed.
 
