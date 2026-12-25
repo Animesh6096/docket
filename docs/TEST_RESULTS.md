@@ -20,7 +20,7 @@ Also run by hand on the same day:
 | Worker killed (`kill -9`) with 8 jobs running | No file lost, all finished in 65 s |
 | A 1,000-page PDF, digital and scanned | See [the evaluation](EVALUATION.md#a-1000-page-pdf) |
 
-Not tested: the live Claude API (no key was available), the GitHub Actions workflow, and Docker with the default two
+The same suites pass on GitHub Actions. Not tested: the live Claude API (no key was available), and Docker with the default two
 pages at once.
 
 ## Backend tests
