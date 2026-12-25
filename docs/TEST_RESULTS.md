@@ -13,6 +13,8 @@ Also run by hand on the same day:
 |---|---|
 | 56 sample files through the running system with Gemini | 50 done, 6 broken ones refused, every invoice count right, 205 s on a free key |
 | The same files through `docker compose`, no AI, 1.9 GB of memory, `OCR_WORKERS=1` | 50 done, 6 refused, 28 s. One bad scan gave no invoice, as the built-in rules cannot read it |
+| 9 sample files through `docker compose` with Gemini | 8 done, the locked one refused, 13 s |
+| Every step of the README without Docker, in a fresh clone | Works, all tests pass there too |
 | The same, with four pages read at once | Failed: out of memory. Four scans were given up. The default is now two, and the README states the memory needed |
 | Worker killed (`kill -9`) with 8 jobs running | No file lost, all finished in 65 s |
 | A 1,000-page PDF, digital and scanned | See [the evaluation](EVALUATION.md#a-1000-page-pdf) |

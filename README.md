@@ -35,15 +35,20 @@ The API documentation is at <http://localhost:8000/api/docs>. Give Docker at lea
 `OCR_WORKERS=1` in `.env`: poor scans need up to 0.8 GB each while they are read.
 
 Without Docker you need [uv](https://docs.astral.sh/uv/), Node 24 and PostgreSQL 17 with
-[pgvector](https://github.com/pgvector/pgvector). Create a database and a role that owns it, set `DATABASE_URL` in
-`.env`, then:
+[pgvector](https://github.com/pgvector/pgvector). Create the role and both databases as a superuser. The second one is
+only for the tests:
+
+```bash
+psql -d postgres -c "CREATE ROLE docintel LOGIN PASSWORD 'choose-one'"
+for db in docintel docintel_test; do createdb -O docintel $db && psql -d $db -c "CREATE EXTENSION vector"; done
+```
+
+Put that password in `DATABASE_URL` in `.env`, then:
 
 ```bash
 make setup
 make dev                # http://localhost:5173
 ```
-
-`pgvector` has to be created by a superuser once per database: `CREATE EXTENSION vector`.
 
 ### Choosing the model
 
@@ -72,8 +77,7 @@ make e2e                # the whole app in a real browser, with accessibility ru
 make eval               # accuracy on the labelled files
 ```
 
-The backend tests run against a real PostgreSQL and the real queue, in a separate database whose name ends in `_test`
-(create it once, with the `vector` extension). Only the language model is replaced. The same suites run on every push
+The backend tests run against a real PostgreSQL and the real queue, in the separate database `docintel_test`. Only the language model is replaced. The same suites run on every push
 through [GitHub Actions](.github/workflows/test.yml).
 
 ## API
