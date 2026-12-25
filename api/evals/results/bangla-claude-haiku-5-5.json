@@ -1,0 +1,120 @@
+{
+ "extractor": "claude-cli",
+ "model": "claude-haiku-5-5",
+ "dataset": "bangla",
+ "documents": 35,
+ "readable": 35,
+ "pages": 35,
+ "invoices": 62,
+ "success_rate": 1.0,
+ "failure_rate": 0.0,
+ "broken_files_refused": [
+  0,
+  0
+ ],
+ "field_accuracy": 0.9939516129032258,
+ "invented": 0,
+ "extra_invoices": 0,
+ "wrong_and_not_flagged": 0,
+ "fields": {
+  "invoice_number": {
+   "correct": 60,
+   "wrong": 2,
+   "accuracy": 0.967741935483871
+  },
+  "invoice_date": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "supplier_name": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "customer_name": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "subtotal": {
+   "correct": 61,
+   "wrong": 1,
+   "accuracy": 0.9838709677419355
+  },
+  "tax": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "total": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "currency": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "line_items": {
+   "correct": 114,
+   "invented": 2,
+   "wrong": 2,
+   "accuracy": 0.9661016949152542
+  }
+ },
+ "planted_faults_caught": [
+  0,
+  0
+ ],
+ "false_alarms": [
+  0,
+  0
+ ],
+ "false_alarm_codes": {},
+ "seconds": {
+  "wall": 120.40541300002951,
+  "median": 14.064567583031021,
+  "p95": 24.387651833007112,
+  "read_per_page": 6.27822036668492
+ },
+ "tokens": {
+  "input_tokens": 200527,
+  "output_tokens": 38153,
+  "cost": 0.04759918
+ },
+ "retried": {},
+ "errors": {},
+ "misses": [
+  [
+   "scan-mushak-0.jpg",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-33226",
+   "INV-30226"
+  ],
+  [
+   "scan-memo-3.pdf",
+   "invoice_number",
+   "wrong",
+   "95864",
+   "958664"
+  ],
+  [
+   "scan-english-3.pdf",
+   "subtotal",
+   "wrong",
+   "603966",
+   "60396600"
+  ],
+  [
+   "scan-english-3.pdf",
+   "line_items",
+   "wrong",
+   "LED bulb 12W",
+   ""
+  ]
+ ]
+}

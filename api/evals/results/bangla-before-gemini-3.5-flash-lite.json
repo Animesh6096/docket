@@ -1,0 +1,1399 @@
+{
+ "extractor": "api",
+ "model": "gemini-3.5-flash-lite",
+ "dataset": "bangla",
+ "documents": 35,
+ "readable": 35,
+ "pages": 35,
+ "invoices": 62,
+ "success_rate": 1.0,
+ "failure_rate": 0.0,
+ "broken_files_refused": [
+  0,
+  0
+ ],
+ "field_accuracy": 0.7157258064516129,
+ "invented": 1,
+ "extra_invoices": 0,
+ "fields": {
+  "invoice_number": {
+   "wrong": 21,
+   "correct": 31,
+   "missing": 10,
+   "accuracy": 0.5
+  },
+  "invoice_date": {
+   "missing": 19,
+   "correct": 42,
+   "wrong": 1,
+   "accuracy": 0.6774193548387096
+  },
+  "supplier_name": {
+   "wrong": 3,
+   "correct": 48,
+   "missing": 11,
+   "accuracy": 0.7741935483870968
+  },
+  "customer_name": {
+   "wrong": 4,
+   "correct": 48,
+   "missing": 10,
+   "accuracy": 0.7741935483870968
+  },
+  "subtotal": {
+   "wrong": 4,
+   "correct": 47,
+   "invented": 1,
+   "missing": 10,
+   "accuracy": 0.7580645161290323
+  },
+  "tax": {
+   "wrong": 5,
+   "correct": 47,
+   "missing": 10,
+   "accuracy": 0.7580645161290323
+  },
+  "total": {
+   "wrong": 11,
+   "correct": 41,
+   "missing": 10,
+   "accuracy": 0.6612903225806451
+  },
+  "currency": {
+   "correct": 51,
+   "missing": 11,
+   "accuracy": 0.8225806451612904
+  },
+  "line_items": {
+   "wrong": 45,
+   "invented": 45,
+   "correct": 71,
+   "accuracy": 0.4409937888198758
+  }
+ },
+ "planted_faults_caught": [
+  0,
+  0
+ ],
+ "false_alarms": [
+  0,
+  0
+ ],
+ "false_alarm_codes": {},
+ "seconds": {
+  "wall": 115.02494745800504,
+  "median": 6.569034999993164,
+  "p95": 40.09802087495336,
+  "read_per_page": 1.029312283228085
+ },
+ "tokens": {
+  "input_tokens": 41925,
+  "output_tokens": 25226
+ },
+ "retried": {},
+ "errors": {},
+ "misses": [
+  [
+   "mushak-0.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-68168",
+   "INV-\u09ec \u09ee \u09e7 \u09ec \u09ee"
+  ],
+  [
+   "mushak-0.pdf",
+   "invoice_date",
+   "missing",
+   "2024-07-06",
+   "None"
+  ],
+  [
+   "mushak-0.pdf",
+   "supplier_name",
+   "wrong",
+   "\u09b8\u09cb\u09a8\u09be\u09b2\u09c0 \u09b8\u09cd\u099f\u09c7\u09b6\u09a8\u09be\u09b0\u09bf",
+   "\u09b8\u09cb \u09a8\u09be \u09b2\u09c0 \u09b8\u09cd\u099f\u09c7 \u09b6\u09a8 \u09b6\u09a8\u09be \u09b0\u09bf"
+  ],
+  [
+   "mushak-0.pdf",
+   "customer_name",
+   "wrong",
+   "\u09aa\u09a6\u09cd\u09ae\u09be \u0995\u09cd\u09b2\u09bf\u09a8\u09bf\u0995 \u09b2\u09bf\u09ae\u09bf\u099f\u09c7\u09a1",
+   "\u09aa\u09a6\u09cd\u09ae\u09be \u0995\u09cd\u09b2\u09bf \u09a8\u09bf \u0995 \u09b2\u09bf \u09ae\u09bf \u099f\u09c7 \u09a1"
+  ],
+  [
+   "mushak-0.pdf",
+   "subtotal",
+   "wrong",
+   "713656",
+   "71365600"
+  ],
+  [
+   "mushak-0.pdf",
+   "tax",
+   "wrong",
+   "107048.40",
+   "10704840"
+  ],
+  [
+   "mushak-0.pdf",
+   "total",
+   "wrong",
+   "820704.40",
+   "82070440"
+  ],
+  [
+   "mushak-0.pdf",
+   "line_items",
+   "wrong",
+   "\u09b8\u09bf\u09b2\u09bf\u0982 \u09ab\u09cd\u09af\u09be\u09a8",
+   ""
+  ],
+  [
+   "mushak-0.pdf",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "mushak-0.pdf",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "mushak-1.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-31499",
+   "INV-\u09e9\u09e7\u09ea\u09ef\u09ef"
+  ],
+  [
+   "mushak-1.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "mushak-2.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-73352",
+   "INV-\u09ed\u09e9\u09e9\u09e7\u09eb\u09e8"
+  ],
+  [
+   "mushak-2.pdf",
+   "subtotal",
+   "wrong",
+   "219642",
+   "2196420.00"
+  ],
+  [
+   "mushak-2.pdf",
+   "tax",
+   "wrong",
+   "32946.30",
+   "329463.0"
+  ],
+  [
+   "mushak-2.pdf",
+   "total",
+   "wrong",
+   "252588.30",
+   "2525883.00"
+  ],
+  [
+   "mushak-2.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09ea \u0995\u09be\u0997\u099c \u09ee\u09e6 \u0997\u09cd\u09b0\u09be\u09ae",
+   ""
+  ],
+  [
+   "mushak-2.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "mushak-2.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "mushak-2.pdf",
+   "line_items",
+   "wrong",
+   "\u09b8\u09bf\u09b2\u09bf\u0982 \u09ab\u09cd\u09af\u09be\u09a8",
+   ""
+  ],
+  [
+   "mushak-2.pdf",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "mushak-3.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-17053",
+   "INV-\u09e7\u09ed\u09e6\u09eb\u09e9"
+  ],
+  [
+   "mushak-3.pdf",
+   "subtotal",
+   "wrong",
+   "161024",
+   "16102400"
+  ],
+  [
+   "mushak-3.pdf",
+   "tax",
+   "wrong",
+   "24153.60",
+   "2415360"
+  ],
+  [
+   "mushak-3.pdf",
+   "total",
+   "wrong",
+   "185177.60",
+   "18517760"
+  ],
+  [
+   "mushak-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "mushak-3.pdf",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "mushak-3.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09ea \u0995\u09be\u0997\u099c \u09ee\u09e6 \u0997\u09cd\u09b0\u09be\u09ae",
+   ""
+  ],
+  [
+   "scan-mushak-0.jpg",
+   "invoice_number",
+   "wrong",
+   "INV-42674",
+   "INV-\u09ea\u09e8}}}$R"
+  ],
+  [
+   "scan-mushak-0.jpg",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "scan-mushak-0.jpg",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-mushak-1.png",
+   "invoice_number",
+   "wrong",
+   "INV-73939",
+   "INV-\u09ed\u09e9\u09ef\u09e9\u09ef"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "invoice_number",
+   "wrong",
+   "INV-90568",
+   "INV-\u09e7\u09e6\u09eb\u09ec\u09ee"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "subtotal",
+   "wrong",
+   "464709",
+   "464909.00"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "tax",
+   "wrong",
+   "69706.35",
+   "69706.75"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "total",
+   "wrong",
+   "534415.35",
+   "534415.75"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-33226",
+   "INV-\u09e9\u09e9\u09e8\u09e8\u09ec"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "tax",
+   "wrong",
+   "58344.30",
+   "58044.00"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "total",
+   "wrong",
+   "447306.30",
+   "447006.00"
+  ],
+  [
+   "memo-0.pdf",
+   "invoice_number",
+   "wrong",
+   "5556",
+   "\u09eb\u09eb\u09eb\u09ec"
+  ],
+  [
+   "memo-0.pdf",
+   "invoice_date",
+   "missing",
+   "2025-03-05",
+   "None"
+  ],
+  [
+   "memo-0.pdf",
+   "customer_name",
+   "wrong",
+   "\u0986\u09b2\u09cb\u0995\u09bf\u09a4 \u09ac\u09bf\u09a6\u09cd\u09af\u09be\u09b2\u09af\u09bc",
+   "\u0986\u09b2 \u0986\u09b2\u09cb\u0995\u09bf\u09a4 \u09ac\u09bf\u09a6\u09cd\u09af\u09be\u09b2\u09df"
+  ],
+  [
+   "memo-0.pdf",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "memo-0.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "memo-1.pdf",
+   "invoice_number",
+   "wrong",
+   "48936",
+   "\u09ea \u09ee \u09ef \u09e9 \u09ec"
+  ],
+  [
+   "memo-1.pdf",
+   "invoice_date",
+   "missing",
+   "2024-06-06",
+   "None"
+  ],
+  [
+   "memo-1.pdf",
+   "supplier_name",
+   "wrong",
+   "\u09b0\u09c2\u09aa\u09b8\u09be \u0987\u09b2\u09c7\u0995\u099f\u09cd\u09b0\u09a8\u09bf\u0995\u09cd\u09b8",
+   "\u09b0\u09c2\u09aa\u09b8\u09be\u09aa\u09b8\u09be \u0987\u09b2 \u0987\u09b2\u09c7 \u0995\u099f \u0995\u099f\u09cd\u09b0\u09a8 \u09b0\u09a8\u09bf \u0995\u09cd\u09b8"
+  ],
+  [
+   "memo-1.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09ea \u0995\u09be\u0997\u099c \u09ee\u09e6 \u0997\u09cd\u09b0\u09be\u09ae",
+   ""
+  ],
+  [
+   "memo-1.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "memo-1.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "memo-1.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "memo-1.pdf",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "memo-2.pdf",
+   "invoice_number",
+   "wrong",
+   "85391",
+   "\u09ee\u09eb\u09e9\u09ef\u09e7"
+  ],
+  [
+   "memo-2.pdf",
+   "invoice_date",
+   "missing",
+   "2024-09-12",
+   "None"
+  ],
+  [
+   "memo-2.pdf",
+   "total",
+   "wrong",
+   "348670",
+   "-348670"
+  ],
+  [
+   "memo-2.pdf",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "memo-2.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "memo-2.pdf",
+   "line_items",
+   "wrong",
+   "\u09b8\u09bf\u09b2\u09bf\u0982 \u09ab\u09cd\u09af\u09be\u09a8",
+   ""
+  ],
+  [
+   "memo-2.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "memo-2.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "memo-2.pdf",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "memo-3.pdf",
+   "invoice_number",
+   "wrong",
+   "86894",
+   "\u09ee\u09ec\u09ef\u09ef\u09ea"
+  ],
+  [
+   "memo-3.pdf",
+   "invoice_date",
+   "missing",
+   "2024-10-15",
+   "None"
+  ],
+  [
+   "memo-3.pdf",
+   "supplier_name",
+   "wrong",
+   "\u09b8\u09cb\u09a8\u09be\u09b2\u09c0 \u09b8\u09cd\u099f\u09c7\u09b6\u09a8\u09be\u09b0\u09bf",
+   "\u09b8\u09cb\u09a8\u09be\u09b2\u09c0 \u09b8\u09cd\u099f\u09c7\u09b6\u09a8\u09b6\u09a8\u09be\u09dc\u09bf"
+  ],
+  [
+   "memo-3.pdf",
+   "total",
+   "wrong",
+   "496222",
+   "419622"
+  ],
+  [
+   "memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09ea \u0995\u09be\u0997\u099c \u09ee\u09e6 \u0997\u09cd\u09b0\u09be\u09ae",
+   ""
+  ],
+  [
+   "scan-memo-0.jpg",
+   "invoice_number",
+   "wrong",
+   "98722",
+   "\u09ef\u09ee\u09ed\u09e8\u09e8"
+  ],
+  [
+   "scan-memo-0.jpg",
+   "invoice_date",
+   "missing",
+   "2024-02-28",
+   "None"
+  ],
+  [
+   "scan-memo-0.jpg",
+   "total",
+   "wrong",
+   "729693",
+   "-729693"
+  ],
+  [
+   "scan-memo-0.jpg",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-memo-0.jpg",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-memo-1.png",
+   "invoice_number",
+   "wrong",
+   "66945",
+   "\u09ec\u09ec\u09ef\u09ea\u09eb"
+  ],
+  [
+   "scan-memo-1.png",
+   "invoice_date",
+   "missing",
+   "2025-07-16",
+   "None"
+  ],
+  [
+   "scan-memo-1.png",
+   "total",
+   "wrong",
+   "669432",
+   "-669432"
+  ],
+  [
+   "scan-memo-1.png",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-memo-1.png",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-memo-2.tiff",
+   "invoice_number",
+   "wrong",
+   "15104",
+   "\u09e7\u09eb\u09e7\u09e6\u09ea"
+  ],
+  [
+   "scan-memo-2.tiff",
+   "invoice_date",
+   "missing",
+   "2024-03-18",
+   "None"
+  ],
+  [
+   "scan-memo-2.tiff",
+   "subtotal",
+   "invented",
+   null,
+   "-449102"
+  ],
+  [
+   "scan-memo-2.tiff",
+   "total",
+   "wrong",
+   "449102",
+   "-449102"
+  ],
+  [
+   "scan-memo-2.tiff",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "invoice_number",
+   "wrong",
+   "95864",
+   "\u09ef\u09eb\u09ee\u09ec\u09ee"
+  ],
+  [
+   "scan-memo-3.pdf",
+   "invoice_date",
+   "missing",
+   "2025-03-13",
+   "None"
+  ],
+  [
+   "scan-memo-3.pdf",
+   "total",
+   "wrong",
+   "480997",
+   "-480197"
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09b8\u09bf\u09b2\u09bf\u0982 \u09ab\u09cd\u09af\u09be\u09a8",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "mixed-1.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-94902",
+   "INV-V-94902"
+  ],
+  [
+   "mixed-1.pdf",
+   "supplier_name",
+   "missing",
+   "\u09ae\u09c7\u0998\u09a8\u09be \u099f\u09cd\u09b0\u09c7\u09a1\u09be\u09b0\u09cd\u09b8",
+   "None"
+  ],
+  [
+   "scan-mixed-0.jpg",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-mixed-2.tiff",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "english-0.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-13865",
+   "INV-   V-13865"
+  ],
+  [
+   "english-0.pdf",
+   "invoice_date",
+   "wrong",
+   "2025-11-25",
+   "2025-01-01"
+  ],
+  [
+   "english-1.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-48001",
+   "INV-   V-48001"
+  ],
+  [
+   "english-1.pdf",
+   "customer_name",
+   "wrong",
+   "Sylhet Tea Stall",
+   "Sylhet   Te   Tea Stall"
+  ],
+  [
+   "english-1.pdf",
+   "line_items",
+   "wrong",
+   "Office chair",
+   ""
+  ],
+  [
+   "english-2.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-6305",
+   "INV-   V-6305"
+  ],
+  [
+   "english-3.pdf",
+   "invoice_number",
+   "wrong",
+   "INV-80114",
+   "INV-   V-801   14"
+  ],
+  [
+   "english-3.pdf",
+   "customer_name",
+   "wrong",
+   "Sylhet Tea Stall",
+   "Sylhet   Te   Tea Stall"
+  ],
+  [
+   "english-3.pdf",
+   "line_items",
+   "wrong",
+   "Office chair",
+   ""
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-30788",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2025-07-20",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09a2\u09be\u0995\u09be \u09aa\u09cd\u09b0\u09bf\u09a8\u09cd\u099f\u09bf\u0982 \u09b9\u09be\u0989\u09b8",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u09aa\u09a6\u09cd\u09ae\u09be \u0995\u09cd\u09b2\u09bf\u09a8\u09bf\u0995 \u09b2\u09bf\u09ae\u09bf\u099f\u09c7\u09a1",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "483442",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "72516.30",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "555958.30",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-52046",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2025-07-30",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09a2\u09be\u0995\u09be \u09aa\u09cd\u09b0\u09bf\u09a8\u09cd\u099f\u09bf\u0982 \u09b9\u09be\u0989\u09b8",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u09aa\u09a6\u09cd\u09ae\u09be \u0995\u09cd\u09b2\u09bf\u09a8\u09bf\u0995 \u09b2\u09bf\u09ae\u09bf\u099f\u09c7\u09a1",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "361679",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "54251.85",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "415930.85",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-11121",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2024-11-11",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09b8\u09cb\u09a8\u09be\u09b2\u09c0 \u09b8\u09cd\u099f\u09c7\u09b6\u09a8\u09be\u09b0\u09bf",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u0986\u09b2\u09cb\u0995\u09bf\u09a4 \u09ac\u09bf\u09a6\u09cd\u09af\u09be\u09b2\u09af\u09bc",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "881604",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "132240.60",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "1013844.60",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-18551",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2025-05-24",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09a2\u09be\u0995\u09be \u09aa\u09cd\u09b0\u09bf\u09a8\u09cd\u099f\u09bf\u0982 \u09b9\u09be\u0989\u09b8",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u0986\u09b2\u09cb\u0995\u09bf\u09a4 \u09ac\u09bf\u09a6\u09cd\u09af\u09be\u09b2\u09af\u09bc",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "489495",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "73424.25",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "562919.25",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-26330",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2024-05-24",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09b0\u09c2\u09aa\u09b8\u09be \u0987\u09b2\u09c7\u0995\u099f\u09cd\u09b0\u09a8\u09bf\u0995\u09cd\u09b8",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u09aa\u09a6\u09cd\u09ae\u09be \u0995\u09cd\u09b2\u09bf\u09a8\u09bf\u0995 \u09b2\u09bf\u09ae\u09bf\u099f\u09c7\u09a1",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "519170",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "77875.50",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "597045.50",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-71454",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2025-07-15",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09b0\u09c2\u09aa\u09b8\u09be \u0987\u09b2\u09c7\u0995\u099f\u09cd\u09b0\u09a8\u09bf\u0995\u09cd\u09b8",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u09b8\u09ac\u09c1\u099c \u09b0\u09c7\u09b8\u09cd\u09a4\u09cb\u09b0\u09be\u0981",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "993960",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "149094.00",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "1143054.00",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-84330",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2025-10-25",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09a2\u09be\u0995\u09be \u09aa\u09cd\u09b0\u09bf\u09a8\u09cd\u099f\u09bf\u0982 \u09b9\u09be\u0989\u09b8",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u0986\u09b2\u09cb\u0995\u09bf\u09a4 \u09ac\u09bf\u09a6\u09cd\u09af\u09be\u09b2\u09af\u09bc",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "259448",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "38917.20",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "298365.20",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-40225",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2024-08-08",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09ae\u09c7\u0998\u09a8\u09be \u099f\u09cd\u09b0\u09c7\u09a1\u09be\u09b0\u09cd\u09b8",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u09b8\u09ac\u09c1\u099c \u09b0\u09c7\u09b8\u09cd\u09a4\u09cb\u09b0\u09be\u0981",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "424331",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "63649.65",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "487980.65",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-22850",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2025-07-01",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09ae\u09c7\u0998\u09a8\u09be \u099f\u09cd\u09b0\u09c7\u09a1\u09be\u09b0\u09cd\u09b8",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u09b8\u09ac\u09c1\u099c \u09b0\u09c7\u09b8\u09cd\u09a4\u09cb\u09b0\u09be\u0981",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "278153",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "41722.95",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "319875.95",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_number",
+   "missing",
+   "INV-12139",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "invoice_date",
+   "missing",
+   "2024-09-05",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "supplier_name",
+   "missing",
+   "\u09b8\u09cb\u09a8\u09be\u09b2\u09c0 \u09b8\u09cd\u099f\u09c7\u09b6\u09a8\u09be\u09b0\u09bf",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "customer_name",
+   "missing",
+   "\u09aa\u09a6\u09cd\u09ae\u09be \u0995\u09cd\u09b2\u09bf\u09a8\u09bf\u0995 \u09b2\u09bf\u09ae\u09bf\u099f\u09c7\u09a1",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "subtotal",
+   "missing",
+   "62769",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "tax",
+   "missing",
+   "9415.35",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "total",
+   "missing",
+   "72184.35",
+   "None"
+  ],
+  [
+   "register-digits.csv",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ]
+ ]
+}

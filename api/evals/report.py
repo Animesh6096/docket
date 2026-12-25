@@ -52,6 +52,9 @@ def dataset(name: str) -> str:
         line("Failure rate", lambda r: "0%" if not r["failure_rate"] else percent(r["failure_rate"])),
     ]
     rows.append(line("Files that needed a retry", lambda r: len(r.get("retried", {}))))
+    if all("wrong_and_not_flagged" in r for r in runs.values()):
+        title = "Fields wrong or missing, with nobody asked to look"
+        rows.insert(3, line(title, lambda r: r["wrong_and_not_flagged"]))
     if broken:
         rows.append(line("Broken files refused with a reason", lambda r: "{} of {}".format(*r["broken_files_refused"])))
     if planted:
@@ -97,6 +100,16 @@ def misses(name: str, model: str) -> str:
     return table(["File", "Field", "Label", "Extracted"], rows) if rows else "None.\n"
 
 
+def before() -> str:
+    """The same Bangladeshi files with the code as it was before it knew Bangla."""
+    parts = []
+    for model in ("gemini-3.5-flash-lite", "rules"):
+        run = json.loads((RESULTS / f"bangla-before-{model}.json").read_text())
+        fields, lines = percent(run["field_accuracy"]), percent(run["fields"]["line_items"]["accuracy"])
+        parts.append(f"{NAMES[model]}: {fields} of fields and {lines} of line items correct.")
+    return f"The same files before the system knew Bangla. {' '.join(parts)}\n"
+
+
 def search() -> str:
     found = json.loads((RESULTS / "search.json").read_text())
     quiet = sum(not hits for hits in found["off_topic_hits"].values())
@@ -113,6 +126,8 @@ if __name__ == "__main__":
     parts = {
         "synthetic": dataset("synthetic"),
         "real": dataset("real"),
+        "bangla": dataset("bangla"),
+        "bangla_before": before(),
         "misses": misses("real", "gemini-3.5-flash-lite"),
         "synthetic_misses": misses("synthetic", "gemini-3.5-flash-lite"),
         "stress": stress(),

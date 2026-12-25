@@ -1,0 +1,469 @@
+{
+ "extractor": "rules",
+ "model": null,
+ "dataset": "bangla",
+ "documents": 35,
+ "readable": 35,
+ "pages": 35,
+ "invoices": 62,
+ "success_rate": 1.0,
+ "failure_rate": 0.0,
+ "broken_files_refused": [
+  0,
+  0
+ ],
+ "field_accuracy": 0.9455645161290323,
+ "invented": 0,
+ "extra_invoices": 0,
+ "wrong_and_not_flagged": 5,
+ "fields": {
+  "invoice_number": {
+   "correct": 55,
+   "wrong": 2,
+   "missing": 5,
+   "accuracy": 0.8870967741935484
+  },
+  "invoice_date": {
+   "correct": 59,
+   "missing": 3,
+   "accuracy": 0.9516129032258065
+  },
+  "supplier_name": {
+   "correct": 60,
+   "missing": 2,
+   "accuracy": 0.967741935483871
+  },
+  "customer_name": {
+   "correct": 58,
+   "missing": 4,
+   "accuracy": 0.9354838709677419
+  },
+  "subtotal": {
+   "correct": 59,
+   "missing": 2,
+   "wrong": 1,
+   "accuracy": 0.9516129032258065
+  },
+  "tax": {
+   "correct": 59,
+   "missing": 2,
+   "wrong": 1,
+   "accuracy": 0.9516129032258065
+  },
+  "total": {
+   "correct": 59,
+   "missing": 2,
+   "wrong": 1,
+   "accuracy": 0.9516129032258065
+  },
+  "currency": {
+   "correct": 60,
+   "missing": 2,
+   "accuracy": 0.967741935483871
+  },
+  "line_items": {
+   "correct": 89,
+   "invented": 18,
+   "wrong": 27,
+   "accuracy": 0.664179104477612
+  }
+ },
+ "planted_faults_caught": [
+  0,
+  0
+ ],
+ "false_alarms": [
+  0,
+  0
+ ],
+ "false_alarm_codes": {},
+ "seconds": {
+  "wall": 72.2223619580036,
+  "median": 10.299415832967497,
+  "p95": 13.05070516600972,
+  "read_per_page": 8.136112198744168
+ },
+ "tokens": {},
+ "retried": {},
+ "errors": {},
+ "misses": [
+  [
+   "mushak-1.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-mushak-0.jpg",
+   "invoice_number",
+   "wrong",
+   "INV-42674",
+   "NV-42674"
+  ],
+  [
+   "scan-mushak-1.png",
+   "invoice_number",
+   "missing",
+   "INV-73939",
+   "None"
+  ],
+  [
+   "scan-mushak-1.png",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "invoice_number",
+   "missing",
+   "INV-90568",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "invoice_number",
+   "missing",
+   "INV-33226",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "invoice_date",
+   "missing",
+   "2024-06-15",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "supplier_name",
+   "missing",
+   "\u09ae\u09c7\u0998\u09a8\u09be \u099f\u09cd\u09b0\u09c7\u09a1\u09be\u09b0\u09cd\u09b8",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "customer_name",
+   "missing",
+   "\u09b8\u09ac\u09c1\u099c \u09b0\u09c7\u09b8\u09cd\u09a4\u09cb\u09b0\u09be\u0981",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "subtotal",
+   "missing",
+   "388962",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "tax",
+   "missing",
+   "58344.30",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "total",
+   "missing",
+   "447306.30",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09b8\u09bf\u09b2\u09bf\u0982 \u09ab\u09cd\u09af\u09be\u09a8",
+   ""
+  ],
+  [
+   "memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09ea \u0995\u09be\u0997\u099c \u09ee\u09e6 \u0997\u09cd\u09b0\u09be\u09ae",
+   ""
+  ],
+  [
+   "scan-memo-1.png",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "scan-memo-2.tiff",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "scan-memo-2.tiff",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "scan-memo-2.tiff",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "invoice_date",
+   "missing",
+   "2025-03-13",
+   "None"
+  ],
+  [
+   "scan-memo-3.pdf",
+   "customer_name",
+   "missing",
+   "\u0986\u09b2\u09cb\u0995\u09bf\u09a4 \u09ac\u09bf\u09a6\u09cd\u09af\u09be\u09b2\u09af\u09bc",
+   "None"
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09b8\u09bf\u09b2\u09bf\u0982 \u09ab\u09cd\u09af\u09be\u09a8",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "mixed-1.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "mixed-2.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "mixed-3.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-mixed-0.jpg",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "scan-mixed-0.jpg",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-mixed-1.png",
+   "invoice_number",
+   "missing",
+   "INV-66693",
+   "None"
+  ],
+  [
+   "scan-mixed-2.tiff",
+   "invoice_number",
+   "wrong",
+   "INV-49502",
+   "11/-49502"
+  ],
+  [
+   "scan-mixed-2.tiff",
+   "line_items",
+   "wrong",
+   "\u098f\u09ea \u0995\u09be\u0997\u099c \u09ee\u09e6 \u0997\u09cd\u09b0\u09be\u09ae",
+   ""
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "invoice_number",
+   "missing",
+   "INV-98901",
+   "None"
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "invoice_date",
+   "missing",
+   "2025-11-04",
+   "None"
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "supplier_name",
+   "missing",
+   "\u09b8\u09cb\u09a8\u09be\u09b2\u09c0 \u09b8\u09cd\u099f\u09c7\u09b6\u09a8\u09be\u09b0\u09bf",
+   "None"
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "customer_name",
+   "missing",
+   "\u0986\u09b2\u09cb\u0995\u09bf\u09a4 \u09ac\u09bf\u09a6\u09cd\u09af\u09be\u09b2\u09af\u09bc",
+   "None"
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "subtotal",
+   "missing",
+   "244409",
+   "None"
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "tax",
+   "missing",
+   "36661.35",
+   "None"
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "total",
+   "missing",
+   "281070.35",
+   "None"
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "currency",
+   "missing",
+   "BDT",
+   "None"
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09b8\u09bf\u09b2\u09bf\u0982 \u09ab\u09cd\u09af\u09be\u09a8",
+   ""
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "line_items",
+   "wrong",
+   "\u099b\u09be\u09aa\u09be\u09b0 \u0995\u09be\u09b2\u09bf",
+   ""
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "scan-english-3.pdf",
+   "customer_name",
+   "missing",
+   "Alokito School",
+   "None"
+  ],
+  [
+   "scan-english-3.pdf",
+   "subtotal",
+   "wrong",
+   "603966",
+   "60396600"
+  ],
+  [
+   "scan-english-3.pdf",
+   "tax",
+   "wrong",
+   "90594.90",
+   "9059490"
+  ],
+  [
+   "scan-english-3.pdf",
+   "total",
+   "wrong",
+   "694560.90",
+   "69456090"
+  ],
+  [
+   "scan-english-3.pdf",
+   "line_items",
+   "wrong",
+   "LED bulb 12W",
+   ""
+  ],
+  [
+   "scan-english-3.pdf",
+   "line_items",
+   "wrong",
+   "Ceiling fan 56 inch",
+   ""
+  ],
+  [
+   "scan-english-3.pdf",
+   "line_items",
+   "wrong",
+   "Corrugated carton",
+   ""
+  ]
+ ]
+}

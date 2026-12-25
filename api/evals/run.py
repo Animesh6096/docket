@@ -102,7 +102,7 @@ def measure(folder: Path, only: str) -> dict:
     wall = time.perf_counter() - began
 
     alarms: Counter = Counter()
-    refused = extra = invoices = clean = false_alarms = planted = caught = 0
+    unnoticed = refused = extra = invoices = clean = false_alarms = planted = caught = 0
     done = {n: r for n, r in results.items() if isinstance(r, dict)}
     for name, truth in labels.items():
         result = results[name]
@@ -112,6 +112,8 @@ def measure(folder: Path, only: str) -> dict:
         if not isinstance(result, dict):
             errors[name] = f"{type(result).__name__}: {result}"[:200]
         got = result["invoices"] if isinstance(result, dict) else []
+        for at, invoice in enumerate(got):
+            invoice.id = at
         extra += max(0, len(got) - len(truth["invoices"]))
         for expected, invoice in pair_up(truth["invoices"], got):
             invoices += 1
@@ -125,6 +127,8 @@ def measure(folder: Path, only: str) -> dict:
                     outcome = "missing" if have is None else "correct" if agrees(field, want, have) else "wrong"
                 fields[field][outcome] += 1
                 if outcome != "correct":
+                    alarmed = invoice is None or any(f[1] == "error" for f in result["findings"][invoice.id])
+                    unnoticed += not alarmed
                     misses.append([name, field, outcome, want, str(have)])
             rows = (
                 [{k: v and Decimal(v) if k != "description" else v for k, v in i.items()} for i in invoice.line_items]
@@ -170,6 +174,7 @@ def measure(folder: Path, only: str) -> dict:
         "failure_rate": 1 - sum(n in done for n in readable) / len(readable),
         "broken_files_refused": [refused, len(labels) - len(readable)],
         "field_accuracy": total["correct"] / total.total(), "invented": total["invented"], "extra_invoices": extra,
+        "wrong_and_not_flagged": unnoticed,
         "fields": {f: dict(c) | {"accuracy": c["correct"] / max(1, c.total())} for f, c in fields.items()},
         "planted_faults_caught": [caught, planted], "false_alarms": [false_alarms, clean],
         "false_alarm_codes": dict(alarms),
@@ -181,7 +186,7 @@ def measure(folder: Path, only: str) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("dataset", choices=["synthetic", "real"])
+    parser.add_argument("dataset", choices=["synthetic", "real", "bangla"])
     parser.add_argument("--extractor", choices=["rules", "api", "claude-cli"], default="rules")
     parser.add_argument("--model", default=settings.llm_model)
     parser.add_argument("--only", default="", help="limit to file names with this prefix")

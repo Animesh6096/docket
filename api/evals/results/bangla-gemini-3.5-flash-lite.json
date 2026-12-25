@@ -1,0 +1,276 @@
+{
+ "extractor": "api",
+ "model": "gemini-3.5-flash-lite",
+ "dataset": "bangla",
+ "documents": 35,
+ "readable": 35,
+ "pages": 35,
+ "invoices": 62,
+ "success_rate": 1.0,
+ "failure_rate": 0.0,
+ "broken_files_refused": [
+  0,
+  0
+ ],
+ "field_accuracy": 0.9778225806451613,
+ "invented": 0,
+ "extra_invoices": 0,
+ "wrong_and_not_flagged": 0,
+ "fields": {
+  "invoice_number": {
+   "correct": 59,
+   "wrong": 3,
+   "accuracy": 0.9516129032258065
+  },
+  "invoice_date": {
+   "correct": 61,
+   "wrong": 1,
+   "accuracy": 0.9838709677419355
+  },
+  "supplier_name": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "customer_name": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "subtotal": {
+   "correct": 61,
+   "wrong": 1,
+   "accuracy": 0.9838709677419355
+  },
+  "tax": {
+   "correct": 60,
+   "wrong": 2,
+   "accuracy": 0.967741935483871
+  },
+  "total": {
+   "correct": 58,
+   "wrong": 4,
+   "accuracy": 0.9354838709677419
+  },
+  "currency": {
+   "correct": 62,
+   "accuracy": 1.0
+  },
+  "line_items": {
+   "correct": 100,
+   "invented": 16,
+   "wrong": 16,
+   "accuracy": 0.7575757575757576
+  }
+ },
+ "planted_faults_caught": [
+  0,
+  0
+ ],
+ "false_alarms": [
+  0,
+  0
+ ],
+ "false_alarm_codes": {},
+ "seconds": {
+  "wall": 87.36890162498457,
+  "median": 6.778507667011581,
+  "p95": 38.722175667004194,
+  "read_per_page": 2.929132953570557
+ },
+ "tokens": {
+  "input_tokens": 50876,
+  "output_tokens": 16323
+ },
+ "retried": {},
+ "errors": {},
+ "misses": [
+  [
+   "mushak-2.pdf",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "scan-mushak-0.jpg",
+   "invoice_date",
+   "wrong",
+   "2025-05-11",
+   "2025-05-19"
+  ],
+  [
+   "scan-mushak-0.jpg",
+   "line_items",
+   "wrong",
+   "\u098f\u09b2\u0987\u09a1\u09bf \u09ac\u09be\u09a4\u09bf",
+   ""
+  ],
+  [
+   "scan-mushak-0.jpg",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-mushak-0.jpg",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-mushak-1.png",
+   "total",
+   "wrong",
+   "174151.40",
+   "194151.40"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "invoice_number",
+   "wrong",
+   "INV-90568",
+   "INV-10568"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "subtotal",
+   "wrong",
+   "464709",
+   "454709.00"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "tax",
+   "wrong",
+   "69706.35",
+   "69706.75"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "total",
+   "wrong",
+   "534415.35",
+   "534415.75"
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "scan-mushak-2.tiff",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "tax",
+   "wrong",
+   "58344.30",
+   "58044.00"
+  ],
+  [
+   "scan-mushak-3.pdf",
+   "total",
+   "wrong",
+   "447306.30",
+   "447006.00"
+  ],
+  [
+   "scan-memo-0.jpg",
+   "line_items",
+   "wrong",
+   "\u099a\u09be \u09aa\u09be\u09a4\u09be \u09e7 \u0995\u09c7\u099c\u09bf",
+   ""
+  ],
+  [
+   "scan-memo-1.png",
+   "invoice_number",
+   "wrong",
+   "66945",
+   "66949"
+  ],
+  [
+   "scan-memo-1.png",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-memo-1.png",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-memo-2.tiff",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-memo-2.tiff",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "invoice_number",
+   "wrong",
+   "95864",
+   "95884"
+  ],
+  [
+   "scan-memo-3.pdf",
+   "total",
+   "wrong",
+   "480997",
+   "440197"
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u0985\u09ab\u09bf\u09b8 \u099a\u09c7\u09af\u09bc\u09be\u09b0",
+   ""
+  ],
+  [
+   "scan-memo-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-mixed-0.jpg",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ],
+  [
+   "scan-mixed-3.pdf",
+   "line_items",
+   "wrong",
+   "\u09ac\u09b2\u09aa\u09af\u09bc\u09c7\u09a8\u09cd\u099f \u0995\u09b2\u09ae",
+   ""
+  ]
+ ]
+}
