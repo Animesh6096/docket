@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileSpreadsheet, FileText, Image as Picture, Upload } from "lucide-react";
+import { FileSpreadsheet, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "wouter";
-import { client, isWorking, ok, type Doc } from "../api";
+import { client, isWorking, ok, pageImage, type Doc } from "../api";
 import { count, duration, time } from "../format";
 import { Button, Empty, ErrorNote, Loading, Pager, Tag } from "../ui";
 
 const LIMIT = 25;
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.tif,.tiff,.xlsx,.xls,.csv";
-const icons: Record<string, typeof FileText> = { pdf: FileText, image: Picture };
 type Refusal = { name: string; reason: string };
 
 /** Every cell stands for a share of the pages: outlined while waiting, grey once read, ink once extracted.
@@ -56,6 +55,17 @@ export const DocTag = ({ doc }: { doc: Doc }) =>
   ) : (
     <Tag tone="good">Checked</Tag>
   );
+
+/** The top of the first page, with more paper beneath it when there are more pages. */
+const Thumb = ({ doc }: { doc: Doc }) => {
+  const paged = doc.kind === "pdf" || doc.kind === "image";
+  const more = (doc.page_count ?? 1) > 1;
+  return (
+    <span aria-hidden className={`grid h-12 w-10 place-items-center overflow-hidden rounded-xs bg-white outline outline-line ${more ? "shadow-[3px_3px_0_#fff,3px_3px_0_1px_var(--color-edge),0_8px_14px_-4px_rgb(22_35_63/0.4)]" : "shadow-panel"}`}>
+      {paged && doc.page_count ? <img src={pageImage(doc.id, 1, 160)} alt="" loading="lazy" className="size-full object-cover object-top" /> : <FileSpreadsheet size={22} className="text-green" />}
+    </span>
+  );
+};
 
 function useUpload() {
   const cache = useQueryClient();
@@ -197,16 +207,15 @@ export function Documents() {
           </Empty>
         ))}
       {!!list.data?.total && (
-        <ul className="divide-y divide-line rounded border border-line bg-white">
+        <ul aria-label="Documents" className="scroller divide-y divide-line panel">
           {list.data.items.map((doc) => {
-            const Icon = icons[doc.kind] ?? FileSpreadsheet;
             return (
               <li key={doc.id}>
                 <Link
                   href={`/documents/${doc.id}`}
-                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-desk md:grid-cols-[auto_minmax(12rem,1.4fr)_minmax(10rem,1fr)_minmax(12rem,1fr)_7rem]"
+                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-2.5 transition-colors hover:bg-desk md:grid-cols-[auto_minmax(12rem,1.4fr)_minmax(10rem,1fr)_minmax(12rem,1fr)_7rem]"
                 >
-                  <Icon size={20} className="text-muted" aria-hidden />
+                  <Thumb doc={doc} />
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{doc.name}</span>
                     <span className="text-sm text-muted">

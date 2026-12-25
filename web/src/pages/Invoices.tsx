@@ -41,8 +41,11 @@ export function Invoices() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">Invoices</h1>
-      <form key={form} action={search} className="mb-5 space-y-4 rounded border border-line bg-white p-4">
+      <h1 className="mb-4 text-2xl font-semibold">
+        Invoices
+        {!q && !!list.data?.total && <span className="ml-3 text-base font-normal text-muted">{count(list.data.total, "invoice")}</span>}
+      </h1>
+      <form key={form} action={search} className="mb-5 space-y-4 panel p-4">
         <div className="flex gap-2">
           <label className="relative grow">
             <span className="sr-only">Search inside documents</span>
@@ -72,7 +75,7 @@ export function Invoices() {
       <ErrorNote error={shown.error} />
       {shown.isPending && <Loading />}
       {q && hits.data && (hits.data.length ? <Hits hits={hits.data} /> : <Empty title="Nothing found">Try fewer words or clear a filter.</Empty>)}
-      {!q && list.data && (list.data.total ? <Table invoices={list.data.items} total={list.data.total} /> : <Empty title="No invoice matches">Clear a filter, or upload a document.</Empty>)}
+      {!q && list.data && (list.data.total ? <Table invoices={list.data.items} /> : <Empty title="No invoice matches">Clear a filter, or upload a document.</Empty>)}
       {!q && (
         <Pager
           total={list.data?.total ?? 0}
@@ -92,13 +95,12 @@ export function Invoices() {
 
 const link = (invoice: Invoice) => `/documents/${invoice.document_id}?invoice=${invoice.id}`;
 
-function Table({ invoices, total }: { invoices: Invoice[]; total: number }) {
+function Table({ invoices }: { invoices: Invoice[] }) {
   return (
-    <div className="overflow-x-auto rounded border border-line bg-white">
-      <table className="w-full">
-        <caption className="px-4 pt-3 text-left text-muted">{count(total, "invoice")}</caption>
-        <thead>
-          <tr className="border-b border-line text-left text-sm text-muted">
+    <div className="scroller panel">
+      <table className="w-full max-sm:[&_:is(td,th)]:px-2">
+        <thead className="sticky top-0 z-10 bg-white shadow-[inset_0_-1px_var(--color-line)]">
+          <tr className="text-left text-sm text-muted">
             <th className="px-4 py-2 font-normal">Number</th>
             <th className="px-4 py-2 font-normal">Supplier</th>
             <th className="hidden px-4 py-2 font-normal lg:table-cell">Customer</th>
@@ -137,7 +139,7 @@ const highlight = (snippet: string): ReactNode[] =>
   snippet.split(/⟦(.*?)⟧/).map((part, n) => (n % 2 ? <mark key={n} className="bg-canary">{part}</mark> : part));
 
 const Hits = ({ hits }: { hits: Hit[] }) => (
-  <ol className="divide-y divide-line rounded border border-line bg-white">
+  <ol aria-label="Results" className="scroller divide-y divide-line panel">
     {hits.map((hit) => (
       <li key={`${hit.document_id}-${hit.page}`}>
         <Link

@@ -58,7 +58,7 @@ export function Workspace({ id }: { id: string }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link href="/" aria-label="All documents" className="grid size-11 place-items-center rounded hover:bg-white lg:size-9">
+        <Link href="/documents" aria-label="All documents" className="grid size-11 place-items-center rounded hover:bg-white lg:size-9">
           <ArrowLeft size={20} aria-hidden />
         </Link>
         <h1 className="min-w-0 truncate text-2xl font-semibold">{doc.data.name}</h1>
@@ -72,17 +72,19 @@ export function Workspace({ id }: { id: string }) {
           Process again
         </Button>
       </div>
-      <div className="mb-4 space-y-2 empty:hidden">
+      <div className="scroller mb-4 max-h-40 shrink-0 space-y-2 empty:hidden">
         <ErrorNote error={again.error ?? invoices.error} />
         {doc.data.problems.map((issue, n) => (
           <IssueNote key={n} issue={issue} />
         ))}
       </div>
 
-      <div className={`grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] ${items.length > 1 ? "xl:grid-cols-[14rem_minmax(0,1.05fr)_minmax(0,1fr)]" : ""}`}>
+      <div
+        className={`scroller grid auto-rows-max grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] pane:flex-1 lg:pane:items-stretch lg:pane:overflow-hidden ${items.length > 1 ? "lg:pane:grid-rows-[max-content_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1.05fr)_minmax(0,1fr)] xl:pane:grid-rows-[minmax(0,1fr)]" : "lg:pane:grid-rows-[minmax(0,1fr)]"}`}
+      >
         {items.length > 1 && (
-          <nav aria-label="Invoices in this document" className="lg:col-span-2 xl:sticky xl:top-4 xl:col-span-1">
-            <ol className="flex gap-2 overflow-auto pb-1 xl:max-h-[calc(100dvh-8rem)] xl:flex-col">
+          <nav aria-label="Invoices in this document" className="scroller lg:col-span-2 xl:col-span-1">
+            <ol className="flex gap-2 pb-1 xl:flex-col">
               {items.map((item) => (
                 <li key={item.id} className="shrink-0">
                   <RailSlip invoice={item} current={item.id === invoice?.id} open={() => leaving() && open(item)} />
@@ -96,12 +98,12 @@ export function Workspace({ id }: { id: string }) {
             </ol>
           </nav>
         )}
-        <div className="order-last lg:sticky lg:top-4 lg:order-none">
+        <div className="order-last lg:order-none">
           {doc.data.page_count && (
             <Viewer doc={doc.data} page={page} spot={spot} go={(n) => setSpot({ page: n, box: null })} />
           )}
         </div>
-        <div className="space-y-5">
+        <div className="space-y-5 lg:pane:scroller">
           {invoice && <Editor key={invoice.id} invoice={invoice} doc={doc.data} spot={spot} show={setSpot} next={following} open={open} />}
           <History doc={doc.data} />
         </div>
@@ -141,7 +143,7 @@ const plain = (value: unknown) => (value == null ? "nothing" : Array.isArray(val
 
 function History({ doc }: { doc: DocDetail }) {
   return (
-    <details className="rounded border border-line bg-white">
+    <details className="panel">
       <summary className="min-h-11 px-4 py-2.5 font-semibold">History</summary>
       <ol className="space-y-3 border-t border-line p-4">
         {doc.history.toReversed().map((event, n) => (

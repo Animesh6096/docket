@@ -2,15 +2,16 @@ import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient
 import { FileStack, GitCompareArrows, LogOut, ReceiptText } from "lucide-react";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { Link, Route, Switch } from "wouter";
+import { Link, Redirect, Route, Switch, useLocation } from "wouter";
 import { ApiError, client, ok, type Me } from "./api";
 import "./index.css";
 import { Compare } from "./pages/Compare";
 import { Documents } from "./pages/Documents";
 import { Invoices } from "./pages/Invoices";
+import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { Workspace } from "./pages/Workspace";
-import { ErrorNote, Loading } from "./ui";
+import { ErrorNote, Loading, Logo } from "./ui";
 
 const queries = new QueryClient({
   defaultOptions: {
@@ -23,25 +24,23 @@ queries.getQueryCache().subscribe(({ query }) => {
 });
 
 const places = [
-  { to: "/", name: "Documents", icon: FileStack },
+  { to: "/documents", name: "Documents", icon: FileStack },
   { to: "/invoices", name: "Invoices", icon: ReceiptText },
   { to: "/compare", name: "Compare", icon: GitCompareArrows },
 ];
 
 function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const cache = useQueryClient();
+  const [path] = useLocation();
   const leave = useMutation({ mutationFn: () => ok(client.POST("/api/logout")), onSuccess: () => (cache.clear(), location.assign("/")) });
   return (
-    <>
+    <div className="flex h-dvh flex-col">
       <a href="#main" className="sr-only z-20 bg-white p-3 focus:not-sr-only focus:absolute">
         Skip to content
       </a>
-      <header className="bg-ink text-white">
+      <header className="lit z-10 shrink-0 text-white shadow-paper [--lamp:0%_0%]">
         <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-8 px-4 lg:px-6">
-          <Link href="/" className="flex items-center gap-2 py-2 text-xl font-semibold tracking-tight">
-            <img src="/icon.svg" alt="" className="size-8" />
-            Docket
-          </Link>
+          <Logo to="/documents" />
           <nav aria-label="Main" className="order-last flex w-full sm:order-none sm:w-auto">
             {places.map(({ to, name, icon: Icon }) => (
               <Link
@@ -69,14 +68,15 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
           </button>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-[120rem] px-4 py-5 lg:px-6">
-        {children}
+      <main key={path} id="main" className="scroller min-h-0 flex-1 pane:overflow-hidden">
+        <div className="mx-auto flex max-w-[120rem] flex-col px-4 py-5 lg:px-6 pane:h-full">{children}</div>
       </main>
-    </>
+    </div>
   );
 }
 
 function App() {
+  const [path] = useLocation();
   const me = useQuery({
     queryKey: ["me"],
     staleTime: Infinity,
@@ -88,17 +88,19 @@ function App() {
   });
   if (me.isPending) return <Loading />;
   if (me.error) return <ErrorNote error={me.error} />;
+  if (path === "/") return <Landing signedIn={!!me.data} />;
   if (!me.data) return <Login />;
+  if (path === "/login") return <Redirect to="/documents" replace />;
   return (
     <Shell me={me.data}>
       <Switch>
-        <Route path="/" component={Documents} />
+        <Route path="/documents" component={Documents} />
         <Route path="/documents/:id">{({ id }) => <Workspace key={id} id={id} />}</Route>
         <Route path="/invoices" component={Invoices} />
         <Route path="/compare" component={Compare} />
         <Route>
           <h1 className="mb-2 text-2xl font-semibold">This page does not exist</h1>
-          <Link href="/" className="text-link underline">
+          <Link href="/documents" className="text-link underline">
             Go to documents
           </Link>
         </Route>

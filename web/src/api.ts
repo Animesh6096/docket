@@ -36,7 +36,7 @@ export async function ok<T>(call: Promise<{ data?: T; error?: unknown; response:
 }
 
 export const isWorking = (doc: Doc) => doc.status !== "done" && doc.status !== "failed";
-export const pageImage = (id: string, page: number) => `/api/documents/${id}/pages/${page}/image`;
+export const pageImage = (id: string, page: number, width = 1400) => `/api/documents/${id}/pages/${page}/image?width=${width}`;
 
 /** Where a value was printed, or null when nothing was found or a person typed it. */
 export function proofOf(invoice: Invoice, field: string, line?: number): Proof | null {

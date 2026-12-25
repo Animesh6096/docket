@@ -1,11 +1,40 @@
 import { AlertTriangle, Check, CircleAlert } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, PointerEvent, ReactNode } from "react";
+import { Link } from "wouter";
 import type { Issue } from "./api";
 
 const looks = {
-  primary: "bg-ink text-white hover:bg-link",
-  plain: "border border-line bg-white hover:border-muted",
+  primary: "bg-ink text-white shadow-key hover:bg-link",
+  plain: "border border-line bg-white shadow-panel hover:border-muted",
+  bright: "bg-canary text-ink shadow-key hover:bg-white",
 };
+export const button = (look: keyof typeof looks, className = "") =>
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded px-4 font-medium whitespace-nowrap transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9 ${looks[look]} ${className}`;
+
+export const Logo = ({ to = "/", className = "" }: { to?: string; className?: string }) => (
+  <Link href={to} className={`flex items-center gap-2.5 py-2 text-xl font-semibold tracking-tight ${className}`}>
+    <img src="/icon.svg" alt="" className="size-9" />
+    Docket
+  </Link>
+);
+
+const turn = ({ currentTarget: stage, clientX, clientY }: PointerEvent<HTMLElement>) => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const { left, top, width, height } = stage.getBoundingClientRect();
+  stage.style.setProperty("--x", String((clientX - left) / width - 0.5));
+  stage.style.setProperty("--y", String((clientY - top) / height - 0.5));
+};
+
+/** A sheet on its canary and pink copies, seen at an angle. Children may rise off it with translate-z. */
+export const Paper = ({ className = "", children }: { className?: string; children: ReactNode }) => (
+  <div onPointerMove={turn} className={`perspective-[1600px] ${className}`}>
+    <div className="leaning relative text-ink transform-3d">
+      <div aria-hidden className="absolute inset-0 translate-x-5 translate-y-6 rotate-[1.6deg] bg-pink shadow-paper sm:-translate-z-16" />
+      <div aria-hidden className="absolute inset-0 translate-x-2.5 translate-y-3 rotate-[0.8deg] bg-canary shadow-paper sm:-translate-z-8" />
+      {children}
+    </div>
+  </div>
+);
 
 export function Button({
   look = "plain",
@@ -13,11 +42,7 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: keyof typeof looks }) {
   return (
-    <button
-      type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded px-4 font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9 ${looks[look]} ${className}`}
-      {...rest}
-    />
+    <button type="button" className={button(look, className)} {...rest} />
   );
 }
 

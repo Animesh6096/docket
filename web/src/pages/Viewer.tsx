@@ -14,9 +14,9 @@ export function Viewer({ doc, page, spot, go }: Props) {
   const last = doc.page_count ?? 1;
   const sheet = isSheet(doc);
   return (
-    <section aria-label="Page viewer" className="rounded border border-line bg-white">
+    <section aria-label="Page viewer" className="flex flex-col panel lg:pane:h-full">
       <div className="flex items-center gap-1 border-b border-line p-1.5">
-        <Button aria-label="Previous page" className="border-transparent px-2.5" disabled={page <= 1} onClick={() => go(page - 1)}>
+        <Button aria-label="Previous page" className="border-transparent shadow-none! px-2.5" disabled={page <= 1} onClick={() => go(page - 1)}>
           <ChevronLeft size={18} aria-hidden />
         </Button>
         <form key={page} action={(form) => go(Math.min(last, Math.max(1, Number(form.get("page")) || 1)))}>
@@ -26,11 +26,11 @@ export function Viewer({ doc, page, spot, go }: Props) {
             of {last}
           </label>
         </form>
-        <Button aria-label="Next page" className="border-transparent px-2.5" disabled={page >= last} onClick={() => go(page + 1)}>
+        <Button aria-label="Next page" className="border-transparent shadow-none! px-2.5" disabled={page >= last} onClick={() => go(page + 1)}>
           <ChevronRight size={18} aria-hidden />
         </Button>
         {!sheet && (
-          <Button className="ml-auto border-transparent px-2.5" aria-pressed={zoom > 1} onClick={() => setZoom(zoom > 1 ? 1 : 1.8)}>
+          <Button className="ml-auto border-transparent shadow-none! px-2.5" aria-pressed={zoom > 1} onClick={() => setZoom(zoom > 1 ? 1 : 1.8)}>
             {zoom > 1 ? <ZoomOut size={18} aria-hidden /> : <ZoomIn size={18} aria-hidden />}
             {zoom > 1 ? "Fit" : "Zoom"}
           </Button>
@@ -55,7 +55,7 @@ function Paper({ doc, page, box, zoom }: { doc: Doc; page: number; box?: Box | n
     });
   }, [box, zoom, shown]);
   return (
-    <div ref={frame} tabIndex={0} aria-label="Page, scrollable" className="h-[70dvh] overflow-auto bg-desk p-3 lg:h-[calc(100dvh-11rem)]">
+    <div ref={frame} tabIndex={0} aria-label="Page, scrollable" className="scroller h-[70dvh] bg-desk p-3 lg:pane:h-auto lg:pane:flex-1">
       <div ref={paper} className="relative bg-white shadow-paper transition-[width] duration-200" style={{ width: `${zoom * 100}%` }}>
         {shown === "loading" && <Loading />}
         {shown === "failed" ? (
@@ -100,7 +100,7 @@ function Sheet({ doc, page, box }: { doc: Doc; page: number; box?: Box | null })
   const columns = Math.max(0, ...data.spans.map(([, , , right]) => Number(right)));
   const rows = Math.max(0, ...data.spans.map(([, , , , bottom]) => Number(bottom)));
   return (
-    <div tabIndex={0} aria-label="Sheet, scrollable" className="h-[70dvh] overflow-auto lg:h-[calc(100dvh-11rem)]">
+    <div tabIndex={0} aria-label="Sheet, scrollable" className="scroller h-[70dvh] lg:pane:h-auto lg:pane:flex-1">
       {data.sheet && <p className="sticky left-0 px-3 py-2 font-medium">{data.sheet}</p>}
       <table className="border-collapse text-sm">
         <tbody>

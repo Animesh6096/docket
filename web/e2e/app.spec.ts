@@ -15,8 +15,38 @@ test.beforeAll(async ({ browser }) => {
   page.on("console", (line) => line.type() === "error" && !/status of 4(01|09)/.test(line.text()) && complaints.push(line.text()));
 });
 
+/** Nothing wider than the window, and no accessibility rule broken. */
+async function sound(place: string, width: number) {
+  const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(spill, `${place} at ${width}`).toBeLessThanOrEqual(0);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect.soft(violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 160)}`), `${place} at ${width}`).toEqual([]);
+}
+
+test("introduces itself to visitors on every screen", async () => {
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const place of ["/", "/login"]) {
+      await page.goto(place);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await sound(place, width);
+      // The landing page clips its tilted paper, so a cut text would not widen the page.
+      const cut = await page.locator("h1, h2, h3, p, button, td").evaluateAll(
+        (all) => all.map((e) => e.getBoundingClientRect()).filter(({ left, right }) => left < 0 || right > innerWidth).length,
+      );
+      expect(cut, `texts cut off on ${place} at ${width}`).toBe(0);
+    }
+  }
+  const answer = await page.goto("/");
+  expect(answer?.headers()["cache-control"], "an update must show without clearing the browser").toBe("no-cache");
+  await page.getByRole("button", { name: "Pause the movement" }).click();
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation && a.playState === "running").length)).toBe(0);
+  await page.getByRole("button", { name: "Number F-82892" }).hover();
+  await expect(page.getByRole("button", { name: "Number F-82892" })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("signs in, and says when the password is wrong", async () => {
-  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in to upload" }).click();
   await page.getByLabel("Email").fill("reviewer@example.com");
   await page.getByLabel("Password").fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -96,7 +126,7 @@ test("finds invoices by meaning, by number and by filter", async () => {
   const box = page.getByLabel("Search inside documents");
   await box.fill("frozen fruit");
   await box.press("Enter");
-  await expect(page.getByText("similar in meaning").first()).toBeVisible();
+  await expect(page.getByText("similar in meaning").first()).toBeVisible({ timeout: 20_000 }); // the first search loads the model
   await box.fill("SI-11506");
   await box.press("Enter");
   await expect(page.locator("mark").first()).toBeVisible();
@@ -107,7 +137,7 @@ test("finds invoices by meaning, by number and by filter", async () => {
 });
 
 test("marks the cell a value came from", async () => {
-  await page.goto("/");
+  await page.goto("/documents");
   await row(page, "ledger.xlsx").getByRole("link").click();
   await page.getByLabel("Total", { exact: true }).focus();
   await expect(page.locator("td.bg-canary")).toHaveText(/^\d+(\.\d+)?$/);
@@ -118,26 +148,49 @@ test("marks the cell a value came from", async () => {
 
 test("every page fits every screen and passes the accessibility rules", async () => {
   test.setTimeout(180_000);
-  await page.goto("/");
+  await page.goto("/documents");
   const bundle = await row(page, "bundle-0.pdf").getByRole("link").getAttribute("href");
   const ledger = await row(page, "ledger.xlsx").getByRole("link").getAttribute("href");
   const id = (href: string | null) => href!.split("/").pop();
-  const places = ["/", bundle!, ledger!, "/invoices", "/invoices?q=frozen+fruit", `/compare?left=${id(bundle)}&right=${id(ledger)}`, "/nowhere"];
+  const places = ["/", "/documents", bundle!, ledger!, "/invoices", "/invoices?q=frozen+fruit", `/compare?left=${id(bundle)}&right=${id(ledger)}`, "/nowhere"];
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const place of places) {
       await page.goto(place);
       await page.waitForLoadState("networkidle");
-      const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(spill, `${place} at ${width}`).toBeLessThanOrEqual(0);
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect.soft(violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 160)}`), `${place} at ${width}`).toEqual([]);
+      const moved = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      if (place !== "/") expect(moved, `${place} at ${width} moves its top bar`).toBe(0);
+      await sound(place, width);
     }
   }
 });
 
+test("scrolls the list and leaves the bars and filters where they are", async () => {
+  for (const [width, height] of [[1440, 700], [800, 700]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/invoices");
+    const last = page.getByRole("row").last();
+    await expect(last).not.toBeInViewport();
+    const still = [page.getByRole("banner"), page.getByLabel("Search inside documents"), page.getByRole("columnheader", { name: "Number" })];
+    const before = await Promise.all(still.map((part) => part.boundingBox()));
+    await page.getByRole("row").nth(2).hover();
+    await page.mouse.wheel(0, 5000);
+    await expect(last).toBeInViewport();
+    expect(await Promise.all(still.map((part) => part.boundingBox()))).toEqual(before);
+  }
+  await page.goto("/documents");
+  await row(page, "bundle-0.pdf").getByRole("link").click();
+  const strip = await page.getByRole("navigation", { name: "Invoices in this document" }).boundingBox();
+  const form = await page.locator("form", { has: page.getByLabel("Invoice number") }).boundingBox();
+  expect(form!.y).toBeGreaterThanOrEqual(strip!.y + strip!.height); // the strip once lay over the form
+});
+
 test("signs out", async () => {
+  await page.getByRole("link", { name: "Docket" }).click();
+  await expect(page).toHaveURL(/\/documents$/);
+  await page.goto("/"); // the landing page stays open to people who are signed in
+  await page.getByRole("link", { name: "Open documents" }).last().click();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   expect(complaints).toEqual([]);
 });

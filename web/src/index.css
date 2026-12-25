@@ -7,6 +7,9 @@
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 
+/* Room enough to keep the title and filters still and scroll the list alone. Smaller windows scroll as one. */
+@custom-variant pane (@media (width >= 48rem) and (height >= 40rem));
+
 /* An invoice book: white copy = checked, canary = look at this, pink = does not add up. */
 @theme {
   --color-*: initial;
@@ -27,15 +30,16 @@
   --color-green-soft: #ddf1e6;
   --font-sans: "IBM Plex Sans", "Noto Sans Bengali", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "Noto Sans Bengali", ui-monospace, monospace;
-  --shadow-paper: 0 1px 2px rgb(22 35 63 / 0.12), 0 8px 24px rgb(22 35 63 / 0.1);
+  --shadow-panel: 0 1px 2px rgb(22 35 63 / 0.08), 0 6px 16px -6px rgb(22 35 63 / 0.14);
+  --shadow-paper: 0 1px 2px rgb(22 35 63 / 0.18), 0 10px 20px -6px rgb(22 35 63 / 0.2), 0 32px 56px -20px rgb(11 18 36 / 0.4);
+  --shadow-key: inset 0 1px rgb(255 255 255 / 0.22), 0 1px 2px rgb(22 35 63 / 0.25), 0 4px 10px -4px rgb(22 35 63 / 0.4);
 }
 
 @layer base {
   html {
-    background: var(--color-desk);
+    background: linear-gradient(#fff, var(--color-desk) 24rem) fixed var(--color-desk);
     color: var(--color-ink);
     font-size: 15px;
-    scrollbar-gutter: stable;
   }
   :focus-visible {
     outline: 2px solid var(--color-link);
@@ -86,6 +90,46 @@
   }
 }
 
+/* A lamp over a dark desk: ink, lighter where the paper lies. */
+@utility lit {
+  background: radial-gradient(56rem 40rem at var(--lamp, 72% 24rem), #38569b, transparent 75%) var(--color-ink);
+}
+
+/* Paper lying in space. It leans, and turns a little towards the pointer (--x and --y, from -0.5 to 0.5). */
+@utility leaning {
+  @media (width >= 40rem) {
+    transform: rotateX(calc(var(--lean-x, 9deg) - var(--y, 0) * 7deg)) rotateY(calc(var(--lean-y, -13deg) + var(--x, 0) * 9deg));
+    transition: transform 300ms ease-out;
+  }
+}
+
+@utility panel {
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--shadow-panel);
+}
+
+@utility scroller {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* The pause button on the landing page. */
+[data-still] * {
+  animation-play-state: paused !important;
+}
+
+@keyframes scan {
+  from {
+    transform: translateY(-100%);
+  }
+  60%,
+  to {
+    transform: translateY(100%);
+  }
+}
 @keyframes working {
   50% {
     opacity: 0.35;

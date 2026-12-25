@@ -48,7 +48,7 @@ export function Compare() {
     <>
       <h1 className="text-2xl font-semibold">Compare two documents</h1>
       <p className="mt-1 mb-4 text-muted">Any two types: a PDF against a PDF, or a stack of scans against an Excel ledger.</p>
-      <div className="mb-5 flex flex-col gap-4 rounded border border-line bg-white p-4 md:flex-row">
+      <div className="mb-5 flex flex-col gap-4 panel p-4 md:flex-row">
         <Picker title="First" value={left} pick={(id) => set("left", id)} />
         <Picker title="Second" value={right} pick={(id) => set("right", id)} />
       </div>
@@ -71,7 +71,7 @@ export function Compare() {
               </button>
             ))}
           </div>
-          <ul className="divide-y divide-line rounded border border-line bg-white">
+          <ul aria-label="Results" className="scroller divide-y divide-line panel">
             {pairs.data
               .filter((pair) => !only || pair.result === only)
               .map((pair, n) => (
