@@ -70,6 +70,7 @@ async def secure(request: Request, call_next: Any) -> Response:
     response = await call_next(request)
     if not request.url.path.startswith("/api/docs"):  # Swagger UI loads from a CDN
         response.headers.update(HEADERS)
+    response.headers.setdefault("Cache-Control", "no-cache")  # browsers ask each time, so an update shows at once
     return response
 
 
@@ -213,12 +214,14 @@ def get_page(document_id: uuid.UUID, number: int, session: SessionDep) -> PageOu
 
 
 @api.get("/documents/{document_id}/pages/{number}/image", tags=["documents"], response_class=Response)
-def get_page_image(document_id: uuid.UUID, number: int, session: SessionDep) -> Response:
+def get_page_image(
+    document_id: uuid.UUID, number: int, session: SessionDep, width: Annotated[int, Query(ge=100, le=1400)] = 1400
+) -> Response:
     document = _document(session, document_id)
     if document.kind in ("sheet", "csv") or not 1 <= number <= (document.page_count or 0):
         raise HTTPException(404, "This page has no image.")
     try:
-        image = page_image(tasks.file_path(document), document.kind, number, 1400)
+        image = page_image(tasks.file_path(document), document.kind, number, width)
     except Exception as error:
         raise HTTPException(422, "This page cannot be shown.") from error
     buffer = io.BytesIO()

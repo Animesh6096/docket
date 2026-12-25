@@ -1,10 +1,12 @@
 """The REST API: sessions, uploads, corrections and what it refuses."""
 
+import io
 import re
 import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import text
 from sqlmodel import Session
 
@@ -115,6 +117,9 @@ def test_page_text_and_image(client: TestClient, pdf):
     path = f"/api/documents/{document['id']}/pages"
     assert client.get(f"{path}/1").json()["source"] == "text"
     assert client.get(f"{path}/1/image").headers["content-type"] == "image/webp"
+    small = client.get(f"{path}/1/image?width=160").content
+    assert Image.open(io.BytesIO(small)).width == 160
+    assert client.get(f"{path}/1/image?width=9999").status_code == 422
     assert client.get(f"{path}/2").status_code == client.get(f"{path}/2/image").status_code == 404
 
 

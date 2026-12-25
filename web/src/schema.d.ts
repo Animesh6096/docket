@@ -904,7 +904,9 @@ export interface operations {
     };
     get_page_image_api_documents__document_id__pages__number__image_get: {
         parameters: {
-            query?: never;
+            query?: {
+                width?: number;
+            };
             header?: never;
             path: {
                 document_id: string;
