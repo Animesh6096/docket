@@ -11,7 +11,7 @@ import pytest
 from app.config import settings
 
 settings.database_url = os.environ.get("TEST_DATABASE_URL", settings.database_url + "_test")
-settings.anthropic_api_key = settings.gemini_api_key = None
+settings.llm_model = "rules"
 settings.admin_email, settings.admin_password = "reviewer@example.com", "a-password-for-tests"
 
 from alembic import command  # noqa: E402
@@ -33,11 +33,15 @@ def samples(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return folder
 
 
-@pytest.fixture(scope="session")
-def database() -> None:
+def reset() -> None:
     with engine.begin() as connection:
         connection.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
     command.upgrade(Config("alembic.ini"), "head")
+
+
+@pytest.fixture(scope="session")
+def database() -> None:
+    reset()
 
 
 @pytest.fixture

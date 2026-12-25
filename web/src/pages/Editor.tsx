@@ -42,7 +42,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
           </label>
           {input}
           {proof?.box ? (
-            <button type="button" onClick={reveal} aria-label={`Show ${label(field).toLowerCase()} on page ${proof.page}`} className="flex min-h-7 max-w-full min-w-0 items-center justify-self-start overflow-hidden text-left">
+            <button type="button" onClick={reveal} aria-label={`${proof.text}, show ${label(field).toLowerCase()} on page ${proof.page}`} className="flex min-h-7 max-w-full min-w-0 items-center justify-self-start overflow-hidden text-left">
               <Clip doc={doc} spot={proof} />
               {doc.kind !== "pdf" && doc.kind !== "image" && <span className="font-mono text-sm text-muted">{proof.text}</span>}
             </button>
@@ -73,6 +73,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
   return (
     <form
       action={() => save.mutate(false)}
+      data-unsaved={changed || undefined}
       className={`border-t-6 bg-white shadow-paper ${invoice.needs_review ? "border-canary" : "border-green"}`}
     >
       <div className="flex flex-wrap items-center gap-3 border-b border-dashed border-muted/60 px-5 py-4">

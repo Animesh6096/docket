@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,9 +8,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore", env_ignore_empty=True)
 
     database_url: str = "postgresql+psycopg://docintel@127.0.0.1:5432/docintel"
-    secret_key: str
+    secret_key: str = Field(min_length=32)
     admin_email: str
-    admin_password: str
+    admin_password: str = Field(min_length=12)
     https_only: bool = False
 
     anthropic_api_key: str | None = None
@@ -24,8 +25,9 @@ class Settings(BaseSettings):
 
     @property
     def llm_key(self) -> str | None:
-        """The key for the chosen model. Without one the built-in rules do the reading."""
-        return self.gemini_api_key if self.llm_model.startswith("gemini") else self.anthropic_api_key
+        """The key for the chosen model. Without one, or with LLM_MODEL=rules, the built-in rules do the reading."""
+        keys = {"gemini": self.gemini_api_key, "claude": self.anthropic_api_key}
+        return keys.get(self.llm_model.partition("-")[0])
 
 
 settings = Settings()

@@ -1,7 +1,7 @@
 """Measure the pipeline against labelled documents and write a JSON result. See docs/EVALUATION.md.
 
 python -m evals.run synthetic --extractor rules
-python -m evals.run real --extractor api --model claude-haiku-4-5
+python -m evals.run real --extractor api --model claude-haiku-5-5
 """
 
 import argparse

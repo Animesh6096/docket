@@ -10,6 +10,7 @@ import { DocTag, PageStrip, progress } from "./Documents";
 import { Viewer, type Spot } from "./Viewer";
 
 const RAIL = 100;
+const leaving = () => !document.querySelector("[data-unsaved]") || confirm("Leave this invoice without saving your changes?");
 
 function useInvoices(id: string, working: boolean, limit: number) {
   return useQuery({
@@ -84,7 +85,7 @@ export function Workspace({ id }: { id: string }) {
             <ol className="flex gap-2 overflow-auto pb-1 xl:max-h-[calc(100dvh-8rem)] xl:flex-col">
               {items.map((item) => (
                 <li key={item.id} className="shrink-0">
-                  <RailSlip invoice={item} current={item.id === invoice?.id} open={() => open(item)} />
+                  <RailSlip invoice={item} current={item.id === invoice?.id} open={() => leaving() && open(item)} />
                 </li>
               ))}
               {(invoices.data?.total ?? 0) > items.length && (
@@ -115,7 +116,7 @@ function RailSlip({ invoice, current, open }: { invoice: Invoice; current: boole
       type="button"
       onClick={open}
       aria-current={current || undefined}
-      className={`w-52 border-l-4 bg-white px-3 py-2 text-left transition-colors xl:w-full ${invoice.needs_review ? "border-canary" : "border-green"} ${current ? "shadow-paper" : "opacity-80 hover:opacity-100"}`}
+      className={`w-52 border-l-4 bg-white px-3 py-2 text-left transition-colors xl:w-full ${invoice.needs_review ? "border-canary" : "border-green"} ${current ? "shadow-paper" : "hover:border-ink"}`}
     >
       <span className="flex items-center justify-between gap-2 font-medium">
         <span className="truncate">{invoice.invoice_number ?? "No number"}</span>

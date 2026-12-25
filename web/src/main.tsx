@@ -10,7 +10,7 @@ import { Documents } from "./pages/Documents";
 import { Invoices } from "./pages/Invoices";
 import { Login } from "./pages/Login";
 import { Workspace } from "./pages/Workspace";
-import { Empty, ErrorNote, Loading } from "./ui";
+import { ErrorNote, Loading } from "./ui";
 
 const queries = new QueryClient({
   defaultOptions: {
@@ -97,11 +97,10 @@ function App() {
         <Route path="/invoices" component={Invoices} />
         <Route path="/compare" component={Compare} />
         <Route>
-          <Empty title="This page does not exist">
-            <Link href="/" className="text-link underline">
-              Go to documents
-            </Link>
-          </Empty>
+          <h1 className="mb-2 text-2xl font-semibold">This page does not exist</h1>
+          <Link href="/" className="text-link underline">
+            Go to documents
+          </Link>
         </Route>
       </Switch>
     </Shell>
