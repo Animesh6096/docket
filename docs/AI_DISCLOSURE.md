@@ -21,7 +21,7 @@ What the prompts ask for, and what does not depend on them:
 
 Three other models run locally: PP-OCR through RapidOCR for text recognition, Tesseract's Bangla model
 ([`ben.traineddata`](../api/app/tessdata/ben.traineddata) from
-[tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast), Apache 2.0) for pages in Bangla, and
+[tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast), [Apache 2.0](../api/app/tessdata/LICENSE)) for pages in Bangla, and
 `jina-embeddings-v2-small-en` for search. No model was trained or fine-tuned.
 
 ## What measuring changed
