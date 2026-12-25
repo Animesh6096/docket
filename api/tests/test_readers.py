@@ -113,4 +113,6 @@ def test_bangla_pages(name: str, source: str):
 
 def test_pieces_of_a_word_are_joined_but_columns_are_not():
     pieces = [(0, 0, 10, 10), (9, 0, 20, 10), (21, -2, 23, 2), (60, 0, 70, 10)]  # two letters, a comma, a column
-    assert _join(pieces) == [(0, -2, 23, 10), (60, 0, 70, 10)]
+    assert _join(pieces, [False] * 4) == [(0, -2, 23, 10), (60, 0, 70, 10)]
+    words = [(0, 0, 10, 10), (17, 0, 27, 10), (40, 0, 50, 10)]  # a letter, the next word, a column
+    assert _join(words, [True] * 3) == [(0, 0, 27, 10), (40, 0, 50, 10)] and len(_join(words, [False] * 3)) == 3

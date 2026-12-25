@@ -160,7 +160,8 @@ def _digital_page(path: Path, number: int) -> PageData | None:
             return dx.value / 10_000, dy.value / 10_000
 
         spans = []
-        for left, bottom, right, top in _join([layer.get_rect(i) for i in range(layer.count_rects())]):
+        rects = [layer.get_rect(i) for i in range(layer.count_rects())]
+        for left, bottom, right, top in _join(rects, [layer.get_text_bounded(*r).endswith(" ") for r in rects]):
             if text := _clean(layer.get_text_bounded(left, bottom, right, top)):
                 (ax, ay), (bx, by) = corner(left, bottom), corner(right, top)
                 spans.append((text, min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)))
@@ -187,14 +188,15 @@ def _exact_digits(seen: PageData, stored: list[Span]) -> PageData:
     return PageData(seen.number, "text", text, spans)
 
 
-def _join(rects: list[Box]) -> list[Box]:
-    """Join pieces of one word or phrase. Browsers place letters one by one, and a comma apart from its number."""
+def _join(rects: list[Box], spaced: list[bool]) -> list[Box]:
+    """Join pieces of one word or phrase. Browsers place letters one by one, and a comma apart from its number.
+    After a printed space (`spaced`) the next word may stand further off, but not as far as the next column."""
     joined: list[Box] = []
-    for left, bottom, right, top in rects:
+    for n, (left, bottom, right, top) in enumerate(rects):
         if joined:
             x0, y0, x1, y1 = joined[-1]
             height = max(y1 - y0, top - bottom)
-            if min(y1, top) > max(y0, bottom) and -height < left - x1 < 0.4 * height:
+            if min(y1, top) > max(y0, bottom) and -height < left - x1 < (1 if spaced[n - 1] else 0.4) * height:
                 joined[-1] = min(x0, left), min(y0, bottom), max(x1, right), max(y1, top)
                 continue
         joined.append((left, bottom, right, top))
