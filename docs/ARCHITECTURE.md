@@ -167,7 +167,7 @@ a float. The schema is created by [one migration](../api/migrations/versions/000
 | One request per invoice | One per page, or one per file | A page is too little for an invoice that runs on, and a file is too much to retry |
 | Sheets with known columns read by code | Sending them to the model | Exact, instant and free |
 | Two AI providers behind one function | A framework such as LangChain | [`llm.py`](../api/app/llm.py) is 125 lines, and the rest of the code does not know which one is in use |
-| React served by the API | Next.js | Nothing behind a login needs rendering on a server. One origin, so no CORS and no token in the browser |
+| React served by the API | Next.js | One landing page, and nothing behind the sign-in needs rendering on a server. One origin, so no CORS and no token in the browser |
 | Polling | WebSockets | A status row is cheap to read, and there is no connection state to lose |
 
 ## Validation rules
