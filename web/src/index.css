@@ -1,7 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource/ibm-plex-sans/latin-400.css";
-@import "@fontsource/ibm-plex-sans/latin-500.css";
-@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource-variable/funnel-display";
 @import "@fontsource/noto-sans-bengali/bengali-400.css";
 @import "@fontsource/noto-sans-bengali/bengali-600.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -28,7 +26,7 @@
   --color-pink-ink: #a3123f;
   --color-green: #176b45;
   --color-green-soft: #ddf1e6;
-  --font-sans: "IBM Plex Sans", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-sans: "Funnel Display Variable", "Noto Sans Bengali", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "Noto Sans Bengali", ui-monospace, monospace;
   --shadow-panel: 0 1px 2px rgb(22 35 63 / 0.08), 0 6px 16px -6px rgb(22 35 63 / 0.14);
   --shadow-paper: 0 1px 2px rgb(22 35 63 / 0.18), 0 10px 20px -6px rgb(22 35 63 / 0.2), 0 32px 56px -20px rgb(11 18 36 / 0.4);

@@ -74,7 +74,7 @@ That is the colour system, and each colour has one meaning everywhere:
 - Canary: look at this. Also the highlighter on the page.
 - Pink: does not add up, or could not be read.
 
-Blue-black ink for text and actions. IBM Plex Sans for words, Plex Mono for figures so columns of money line up.
+Blue-black ink for text and actions. Funnel Display for words, IBM Plex Mono for figures so columns of money line up.
 No marketing page. The effort goes into one screen: the page on the left, the fields on the right,
 and a highlight that moves to the printed value when a field gets focus.
 

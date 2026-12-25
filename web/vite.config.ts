@@ -4,5 +4,6 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { assetsInlineLimit: 0 }, // the security policy refuses fonts written into the CSS
   server: { proxy: { "/api": "http://127.0.0.1:8000" } },
 });
