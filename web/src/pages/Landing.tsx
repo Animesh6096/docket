@@ -143,8 +143,8 @@ const copies = [
 
 const measured = [
   ["99.6%", "of fields right on 74 public scanned invoices"],
-  ["97.8%", "of fields right on 62 Bangladeshi test invoices"],
-  ["0", "values invented in either set"],
+  ["98.2%", "of fields right on 62 Bangladeshi test invoices"],
+  ["6 of 6", "planted faults caught, such as a total that does not add up"],
 ];
 
 const wide = "mx-auto max-w-[84rem] px-5 lg:px-10";

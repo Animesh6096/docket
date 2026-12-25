@@ -12,9 +12,10 @@
   0,
   0
  ],
- "field_accuracy": 0.7123552123552124,
+ "field_accuracy": 0.7104247104247104,
  "invented": 0,
  "extra_invoices": 0,
+ "wrong_and_not_flagged": 0,
  "fields": {
   "invoice_number": {
    "correct": 74,
@@ -25,9 +26,9 @@
    "accuracy": 1.0
   },
   "supplier_name": {
-   "correct": 73,
-   "wrong": 1,
-   "accuracy": 0.9864864864864865
+   "correct": 72,
+   "wrong": 2,
+   "accuracy": 0.972972972972973
   },
   "customer_name": {
    "correct": 74,
@@ -64,12 +65,13 @@
  ],
  "false_alarm_codes": {},
  "seconds": {
-  "wall": 87.94455720804399,
-  "median": 4.700489708513487,
-  "p95": 5.862135665956885,
-  "read_per_page": 4.660775645794914
+  "wall": 330.4134407909587,
+  "median": 14.68549239600543,
+  "p95": 51.508205500023905,
+  "read_per_page": 17.5596731204313
  },
  "tokens": {},
+ "retried": {},
  "errors": {},
  "misses": [
   [
@@ -869,6 +871,13 @@
    "wrong",
    "12\" Marble Coffee Table Top Multi Stone Peacock & Floral Inlay Home Decors W364",
    ""
+  ],
+  [
+   "test-20.jpg",
+   "supplier_name",
+   "wrong",
+   "Nelson, Bird and Mendoza",
+   "Japan!"
   ],
   [
    "test-20.jpg",

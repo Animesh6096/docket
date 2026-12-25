@@ -15,6 +15,7 @@
  "field_accuracy": 1.0,
  "invented": 0,
  "extra_invoices": 0,
+ "wrong_and_not_flagged": 0,
  "fields": {
   "invoice_number": {
    "correct": 144,
@@ -67,23 +68,21 @@
   "total_mismatch": 1
  },
  "seconds": {
-  "wall": 341.5367817499791,
-  "median": 3.775277978507802,
-  "p95": 71.68304054200416,
-  "read_per_page": 0.34768817887970194
+  "wall": 303.2826183749712,
+  "median": 5.916064374992857,
+  "p95": 76.26604508300079,
+  "read_per_page": 0.4035802499966367
  },
  "tokens": {
-  "input_tokens": 67057,
-  "output_tokens": 63815
+  "input_tokens": 73089,
+  "output_tokens": 60862
  },
  "retried": {
   "long-1.pdf": 1,
-  "bundle-0.pdf": 3,
   "long-2.pdf": 1,
-  "bundle-1.pdf": 2,
+  "bundle-0.pdf": 2,
+  "bundle-1.pdf": 3,
   "scan-clean-02.tiff": 1,
-  "scan-clean-04.jpg": 1,
-  "fault-missing_date.pdf": 1,
   "fault-missing_number.pdf": 1,
   "scan-many.tiff": 1
  },

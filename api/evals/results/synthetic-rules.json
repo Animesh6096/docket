@@ -15,6 +15,7 @@
  "field_accuracy": 0.9722222222222222,
  "invented": 0,
  "extra_invoices": 0,
+ "wrong_and_not_flagged": 3,
  "fields": {
   "invoice_number": {
    "correct": 141,
@@ -82,12 +83,13 @@
   "total_mismatch": 2
  },
  "seconds": {
-  "wall": 15.567519292002544,
-  "median": 0.025620291504310444,
-  "p95": 3.7942797919968143,
-  "read_per_page": 0.6308799425982322
+  "wall": 57.52128745801747,
+  "median": 0.10043616648181342,
+  "p95": 19.494906374951825,
+  "read_per_page": 2.3465856965405263
  },
  "tokens": {},
+ "retried": {},
  "errors": {},
  "misses": [
   [

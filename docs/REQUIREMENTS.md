@@ -12,7 +12,7 @@ Where each requirement of the assessment is met and what shows it. File names le
 | Multi-page PDFs, about 1,000 pages | `tasks.py`: ten pages per job, in parallel | [1,000-page run](EVALUATION.md#a-1000-page-pdf) |
 | Several sheets, poor images, corrupted files | `readers.py` | Every sheet is read, OCR reads poor scans, broken files say what is wrong |
 | **2. Extraction.** All nine named fields as structured JSON | `extract.py`, `schema.py` | Accuracy per field in the [evaluation](EVALUATION.md) |
-| Missing or uncertain values, never invented | `extract.py`: each value must be found on its page | An invented value has no place; 0 invented in every run of the evaluation |
+| Missing or uncertain values, never invented | `extract.py`: each value must be found on its page | An invented value has no place; 0 invented in the published runs, 1 in a repeat of the Bangladeshi set |
 | **3. Validation.** Missing fields, wrong numbers, duplicates, totals that disagree | `checks.py` | Each rule; 6 of 6 planted faults caught |
 | Flag for manual review | `Invoice.needs_review`, the Workspace screen | A corrected value needs no proof |
 | **4. API.** Upload, status, results, search, corrections, reprocessing | `main.py`, documentation at `/api/docs` | `test_api.py` |

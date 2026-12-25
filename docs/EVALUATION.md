@@ -3,7 +3,10 @@
 Every number here was measured by running the system. [`report.py`](../api/evals/report.py) writes this file from the raw
 results in [`api/evals/results`](../api/evals/results), where every single miss is listed.
 
-Machine: Apple M2 laptop, 8 GB memory, no GPU. Times include OCR and the wait for the model.
+Machine: Apple M2 laptop, 8 GB memory, no GPU. Times include OCR and the wait for the model. Gemini and the rules were
+measured with the final code, while the app and other work ran on the same laptop, so their times are longer than on a
+quiet one. Claude was measured earlier, before the last changes to the reader and the prompt, so it is a comparison and
+not a result of the final code.
 
 ## Public invoices
 
@@ -16,16 +19,16 @@ was made to fit its labels.
 
 |  | Gemini 3.5 Flash-Lite | Claude Haiku 5.5 | Built-in rules, no AI |
 | --- | ---: | ---: | ---: |
-| **Fields correct** | **99.6%** | **99.6%** | **71.2%** |
+| **Fields correct** | **99.6%** | **99.6%** | **71.0%** |
 | Line items correct | 98.7% | 98.7% | 0.0% |
 | Values invented where none is printed | 0 | 0 | 0 |
 | Success rate (readable files processed) | 100% | 100% | 100% |
 | Failure rate | 0% | 0% | 0% |
 | Files that needed a retry | 0 | 0 | 0 |
-| Time per document, median | 7.0 s | 8.7 s | 4.7 s |
-| Time per document, 95th percentile | 39.3 s | 10.7 s | 5.9 s |
-| Whole set, four documents at a time | 224 s | 162 s | 88 s |
-| Model cost per 1,000 pages | $1.98 | not measured | $0 |
+| Time per document, median | 14.6 s | 8.7 s | 14.7 s |
+| Time per document, 95th percentile | 27.9 s | 10.7 s | 51.5 s |
+| Whole set, four documents at a time | 288 s | 162 s | 330 s |
+| Model cost per 1,000 pages | $1.94 | not measured | $0 |
 
 Field by field:
 
@@ -33,7 +36,7 @@ Field by field:
 | --- | ---: | ---: | ---: |
 | Invoice number | 100% | 100% | 100% |
 | Invoice date | 100% | 100% | 100% |
-| Supplier name | 98.6% | 98.6% | 98.6% |
+| Supplier name | 98.6% | 98.6% | 97.3% |
 | Customer name | 100% | 100% | 100% |
 | Subtotal | 100% | 100% | 0.0% |
 | Tax | 100% | 100% | 100% |
@@ -68,14 +71,14 @@ planted fault each. The labels are exact, but the layouts are simple, so read th
 | Values invented where none is printed | 0 | 0 | 0 |
 | Success rate (readable files processed) | 100% | 100% | 100% |
 | Failure rate | 0% | 0% | 0% |
-| Files that needed a retry | 9 | 0 | 0 |
+| Files that needed a retry | 7 | 0 | 0 |
 | Broken files refused with a reason | 6 of 6 | 6 of 6 | 6 of 6 |
 | Planted faults caught | 6 of 6 | 6 of 6 | 6 of 6 |
 | Good invoices sent to review anyway | 3 of 138 | 3 of 138 | 7 of 137 |
-| Time per document, median | 3.8 s | 4.6 s | under 0.1 s |
-| Time per document, 95th percentile | 71.7 s | 23.1 s | 3.8 s |
-| Whole set, four documents at a time | 342 s | 107 s | 16 s |
-| Model cost per 1,000 pages | $2.11 | not measured | $0 |
+| Time per document, median | 5.9 s | 4.6 s | 0.1 s |
+| Time per document, 95th percentile | 76.3 s | 23.1 s | 19.5 s |
+| Whole set, four documents at a time | 303 s | 107 s | 58 s |
+| Model cost per 1,000 pages | $2.05 | not measured | $0 |
 
 Field by field:
 
@@ -110,29 +113,29 @@ these layouts are simple and the accuracy is an upper bound here too.
 
 |  | Gemini 3.5 Flash-Lite | Claude Haiku 5.5 | Built-in rules, no AI |
 | --- | ---: | ---: | ---: |
-| **Fields correct** | **97.8%** | **99.4%** | **94.6%** |
-| Line items correct | 75.8% | 96.6% | 66.4% |
+| **Fields correct** | **98.2%** | **99.4%** | **94.6%** |
+| Line items correct | 74.4% | 96.6% | 66.4% |
 | Values invented where none is printed | 0 | 0 | 0 |
 | Fields wrong or missing, with nobody asked to look | 0 | 0 | 5 |
 | Success rate (readable files processed) | 100% | 100% | 100% |
 | Failure rate | 0% | 0% | 0% |
 | Files that needed a retry | 0 | 0 | 0 |
-| Time per document, median | 6.8 s | 14.1 s | 10.3 s |
-| Time per document, 95th percentile | 38.7 s | 24.4 s | 13.1 s |
-| Whole set, four documents at a time | 87 s | 120 s | 72 s |
-| Model cost per 1,000 pages | $1.60 | not measured | $0 |
+| Time per document, median | 10.6 s | 14.1 s | 12.3 s |
+| Time per document, 95th percentile | 19.7 s | 24.4 s | 22.6 s |
+| Whole set, four documents at a time | 97 s | 120 s | 96 s |
+| Model cost per 1,000 pages | $1.49 | not measured | $0 |
 
 Field by field:
 
 |  | Gemini 3.5 Flash-Lite | Claude Haiku 5.5 | Built-in rules, no AI |
 | --- | ---: | ---: | ---: |
-| Invoice number | 95.2% | 96.8% | 88.7% |
-| Invoice date | 98.4% | 100% | 95.2% |
+| Invoice number | 96.8% | 96.8% | 88.7% |
+| Invoice date | 100% | 100% | 95.2% |
 | Supplier name | 100% | 100% | 96.8% |
-| Customer name | 100% | 100% | 93.5% |
-| Subtotal | 98.4% | 98.4% | 95.2% |
-| Tax | 96.8% | 100% | 95.2% |
-| Total | 93.5% | 100% | 95.2% |
+| Customer name | 98.4% | 100% | 93.5% |
+| Subtotal | 100% | 98.4% | 95.2% |
+| Tax | 95.2% | 100% | 95.2% |
+| Total | 95.2% | 100% | 95.2% |
 | Currency | 100% | 100% | 96.8% |
 
 The same files before the system knew Bangla. Gemini 3.5 Flash-Lite: 71.6% of fields and 44.1% of line items correct. Built-in rules, no AI: 10.3% of fields and 0.0% of line items correct.
@@ -142,10 +145,11 @@ scans. Every invoice with a wrong field was stopped for review, by the arithmeti
 second reader: five wrong or missing fields passed unnoticed, most of them in a bad scan where OCR lost the decimal
 points of every amount, so that the sums still agreed. Use a model for scans.
 
-The times are not comparable with the other tables, because the laptop was busy with other work. Gemini's run was made
-before the last two corrections to how Bangla labels are read, as the free key's 500 requests a day were then used up.
-The English files were read again after Bangla was added: the accuracy of the rules and the text of every digital page
-and sheet stayed the same, and scans took about 4% longer.
+A model does not answer the same way twice. An earlier run of Gemini with the same code got 98.0% of fields right, and
+returned one subtotal that a bad scan of a cash memo does not print. The table shows the latest run.
+
+The English files were read again after Bangla was added: the accuracy of the rules and the text of every digital page and
+sheet stayed the same, and scans took about 4% longer.
 
 ## A 1,000-page PDF
 

@@ -3,7 +3,10 @@
 Every number here was measured by running the system. [`report.py`](../api/evals/report.py) writes this file from the raw
 results in [`api/evals/results`](../api/evals/results), where every single miss is listed.
 
-Machine: Apple M2 laptop, 8 GB memory, no GPU. Times include OCR and the wait for the model.
+Machine: Apple M2 laptop, 8 GB memory, no GPU. Times include OCR and the wait for the model. Gemini and the rules were
+measured with the final code, while the app and other work ran on the same laptop, so their times are longer than on a
+quiet one. Claude was measured earlier, before the last changes to the reader and the prompt, so it is a comparison and
+not a result of the final code.
 
 ## Public invoices
 
@@ -56,10 +59,11 @@ scans. Every invoice with a wrong field was stopped for review, by the arithmeti
 second reader: five wrong or missing fields passed unnoticed, most of them in a bad scan where OCR lost the decimal
 points of every amount, so that the sums still agreed. Use a model for scans.
 
-The times are not comparable with the other tables, because the laptop was busy with other work. Gemini's run was made
-before the last two corrections to how Bangla labels are read, as the free key's 500 requests a day were then used up.
-The English files were read again after Bangla was added: the accuracy of the rules and the text of every digital page
-and sheet stayed the same, and scans took about 4% longer.
+A model does not answer the same way twice. An earlier run of Gemini with the same code got 98.0% of fields right, and
+returned one subtotal that a bad scan of a cash memo does not print. The table shows the latest run.
+
+The English files were read again after Bangla was added: the accuracy of the rules and the text of every digital page and
+sheet stayed the same, and scans took about 4% longer.
 
 ## A 1,000-page PDF
 

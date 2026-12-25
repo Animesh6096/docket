@@ -15,6 +15,7 @@
  "field_accuracy": 0.9961389961389961,
  "invented": 0,
  "extra_invoices": 0,
+ "wrong_and_not_flagged": 2,
  "fields": {
   "invoice_number": {
    "correct": 74,
@@ -66,14 +67,14 @@
  ],
  "false_alarm_codes": {},
  "seconds": {
-  "wall": 224.17389741702937,
-  "median": 7.036270020500524,
-  "p95": 39.2847749160137,
-  "read_per_page": 3.0882417105249997
+  "wall": 288.1893751670141,
+  "median": 14.640644395985873,
+  "p95": 27.885107125039212,
+  "read_per_page": 8.956289233132486
  },
  "tokens": {
-  "input_tokens": 113368,
-  "output_tokens": 44955
+  "input_tokens": 121064,
+  "output_tokens": 42964
  },
  "retried": {},
  "errors": {},
