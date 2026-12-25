@@ -93,7 +93,7 @@ function Sheet({ doc, page, box }: { doc: Doc; page: number; box?: Box | null })
     queryFn: () => ok(client.GET("/api/documents/{document_id}/pages/{number}", { params: { path: { document_id: doc.id, number: page } } })),
     staleTime: Infinity,
   });
-  useEffect(() => mark.current?.scrollIntoView({ block: "nearest", inline: "nearest" }), [box, data]);
+  useEffect(() => void mark.current?.scrollIntoView({ block: "nearest", inline: "nearest" }), [box, data]);
   if (error) return <ErrorNote error={error} />;
   if (!data) return <Loading />;
   const cells = new Map(data.spans.map(([text, x, y]) => [`${x},${y}`, text]));

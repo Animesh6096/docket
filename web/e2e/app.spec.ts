@@ -111,6 +111,9 @@ test("marks the cell a value came from", async () => {
   await row(page, "ledger.xlsx").getByRole("link").click();
   await page.getByLabel("Total", { exact: true }).focus();
   await expect(page.locator("td.bg-canary")).toHaveText(/^\d+(\.\d+)?$/);
+  const supplier = page.getByLabel("Supplier name", { exact: true });
+  await supplier.focus(); // a second cell: moving the mark once blanked the page
+  await expect(page.locator("td.bg-canary")).toHaveText(await supplier.inputValue());
 });
 
 test("every page fits every screen and passes the accessibility rules", async () => {
