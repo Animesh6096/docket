@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from app.config import settings
+for name in ("SECRET_KEY", "ADMIN_EMAIL", "ADMIN_PASSWORD"):  # so the tests run without an .env file
+    os.environ.setdefault(name, "only-for-the-tests-" + "x" * 32)
+
+from app.config import settings  # noqa: E402
 
 settings.database_url = os.environ.get("TEST_DATABASE_URL", settings.database_url + "_test")
 settings.llm_model = "rules"

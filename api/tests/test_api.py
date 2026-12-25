@@ -106,7 +106,7 @@ def test_filters(client: TestClient, pdf):
         return client.get("/api/invoices", params=params).json()["total"]
 
     assert total() == 2 and total(supplier="bolt") == 1 and total(supplier="100%") == 1
-    assert total(supplier="%") == 1  # a wildcard typed by a person is just a character
+    assert total(supplier="%") == 1 and total(supplier="_") == 0  # a wildcard typed by a person is just a character
     assert total(min_total=10**9) == 0 and total(currency="gbp") == 2 and total(date_from="2030-01-01") == 0
 
 

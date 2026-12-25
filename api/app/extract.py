@@ -80,8 +80,12 @@ def settle(draft: Draft, pages: list[PageData]) -> dict[str, Any]:
             values[name] = parse_date(text, us_order)
             evidence[name]["ambiguous"] = ambiguous_date(text, order)
         elif name == "currency":
-            code = (SYMBOLS | dollars).get(text) or (draft.currency_code or "").strip().upper()
+            signs = SYMBOLS | dollars
+            code = signs.get(text) or (draft.currency_code or "").strip().upper()
             values[name] = code if re.fullmatch(r"[A-Z]{3}", code) else None
+            # A model can garble a lone sign. A sign of the same currency on the page confirms it.
+            if not box and (sign := next((s for s in signs if signs[s] == code and locate(s, page)), None)):
+                evidence[name] |= {"text": sign, "box": locate(sign, page)}
         else:
             values[name] = text
     lines, places = [], []

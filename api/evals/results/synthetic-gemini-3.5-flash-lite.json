@@ -1,0 +1,92 @@
+{
+ "extractor": "api",
+ "model": "gemini-3.5-flash-lite",
+ "dataset": "synthetic",
+ "documents": 56,
+ "readable": 50,
+ "pages": 85,
+ "invoices": 144,
+ "success_rate": 1.0,
+ "failure_rate": 0.0,
+ "broken_files_refused": [
+  6,
+  6
+ ],
+ "field_accuracy": 1.0,
+ "invented": 0,
+ "extra_invoices": 0,
+ "fields": {
+  "invoice_number": {
+   "correct": 144,
+   "accuracy": 1.0
+  },
+  "invoice_date": {
+   "correct": 144,
+   "accuracy": 1.0
+  },
+  "supplier_name": {
+   "correct": 144,
+   "accuracy": 1.0
+  },
+  "customer_name": {
+   "correct": 144,
+   "accuracy": 1.0
+  },
+  "subtotal": {
+   "correct": 144,
+   "accuracy": 1.0
+  },
+  "tax": {
+   "correct": 144,
+   "accuracy": 1.0
+  },
+  "total": {
+   "correct": 144,
+   "accuracy": 1.0
+  },
+  "currency": {
+   "correct": 144,
+   "accuracy": 1.0
+  },
+  "line_items": {
+   "correct": 732,
+   "invented": 0,
+   "accuracy": 1.0
+  }
+ },
+ "planted_faults_caught": [
+  6,
+  6
+ ],
+ "false_alarms": [
+  3,
+  138
+ ],
+ "false_alarm_codes": {
+  "not_on_page": 3,
+  "total_mismatch": 1
+ },
+ "seconds": {
+  "wall": 341.5367817499791,
+  "median": 3.775277978507802,
+  "p95": 71.68304054200416,
+  "read_per_page": 0.34768817887970194
+ },
+ "tokens": {
+  "input_tokens": 67057,
+  "output_tokens": 63815
+ },
+ "retried": {
+  "long-1.pdf": 1,
+  "bundle-0.pdf": 3,
+  "long-2.pdf": 1,
+  "bundle-1.pdf": 2,
+  "scan-clean-02.tiff": 1,
+  "scan-clean-04.jpg": 1,
+  "fault-missing_date.pdf": 1,
+  "fault-missing_number.pdf": 1,
+  "scan-many.tiff": 1
+ },
+ "errors": {},
+ "misses": []
+}

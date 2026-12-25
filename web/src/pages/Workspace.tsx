@@ -157,7 +157,7 @@ function History({ doc }: { doc: DocDetail }) {
                     </p>
                   ))
                 : (happened[event.kind]?.(event) ?? label(event.kind))}
-              {event.actor !== "system" && <span className="text-sm text-muted">{event.actor}</span>}
+              {event.actor !== "system" && <p className="text-sm text-muted">{event.actor}</p>}
             </div>
           </li>
         ))}

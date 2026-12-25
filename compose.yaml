@@ -1,0 +1,48 @@
+x-app: &app
+  image: docket
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://docintel:${POSTGRES_PASSWORD:?Copy .env.example to .env first}@db:5432/docintel
+    DATA_DIR: /data
+  volumes: [files:/data]
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: docintel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+    volumes: [db:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: pg_isready -U docintel
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    build: .  # the one image that all three services use
+    command: alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # More throughput: docker compose up -d --scale worker=4
+  worker:
+    <<: *app
+    command: python -m app.tasks
+    stop_grace_period: 2m
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  db:
+  files:

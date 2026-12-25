@@ -23,14 +23,14 @@ Extraction, validation, search, comparison and the review screen never ask what 
 
 | Layer | Choice | Suggested in the brief | Why |
 |---|---|---|---|
-| API and worker | Python 3.12, FastAPI | NestJS + Python OCR | OCR, pandas and the LLM SDK are Python. One language removes a service boundary and a duplicate set of types |
+| API and worker | Python 3.12, FastAPI | NestJS + Python OCR | OCR, spreadsheets and the LLM SDK are Python. One language removes a service boundary and a duplicate set of types |
 | Database | PostgreSQL 17 | PostgreSQL or MongoDB | Money needs exact `NUMERIC`, duplicates need locks, records are relational |
 | Vector search | `pgvector` in the same database | A vector database | Vectors and filters in one query, one backup, no sync job |
 | Queue | Procrastinate (PostgreSQL) | Redis + BullMQ | A document row and its job commit in one transaction, so a job can never be lost between two systems |
 | PDF | pypdfium2 | - | Fast, permissive licence (PyMuPDF is AGPL) |
 | OCR | RapidOCR (PP-OCR models on ONNX) | Python OCR | `pip install` only, gives position and confidence per line, no GPU. Measured here: about 1 s per 300 dpi page on an M2 |
-| Spreadsheets | pandas + calamine | pandas/openpyxl | One engine reads both XLSX and XLS |
-| LLM | Claude API with structured outputs | An LLM API | Schema-valid JSON. Model is one setting, chosen by measured accuracy and cost |
+| Spreadsheets | calamine | pandas/openpyxl | One engine reads both XLSX and XLS |
+| LLM | Claude API with structured outputs | An LLM API | Schema-valid JSON. Model is one setting, chosen by measured accuracy and cost. Gemini was added during the build |
 | Embeddings | Local `jina-embeddings-v2-small-en` | - | 8,192-token input, so one page is one vector. No second vendor sees the documents |
 | Web | React 19, Vite, Tailwind 4, TanStack Query | React/Next.js | A tool behind a login has nothing to render on a server. The API serves the built files: one origin, no CORS |
 
@@ -45,13 +45,13 @@ flowchart LR
   A --> F[(File store<br/>named by SHA-256)]
   P --> W[Workers x N]
   F --> W
-  W -->|only text and poor scans| L[Claude API]
+  W -->|page text or scan pictures| L[Claude or Gemini]
   W --> P
 ```
 
 ```mermaid
 flowchart LR
-  O[open<br/>check, count pages] --> R1[read pages 1-20] & R2[read pages 21-40] & R3[...]
+  O[open<br/>check, count pages] --> R1[read pages 1-10] & R2[read pages 11-20] & R3[...]
   R1 & R2 & R3 --> S[split<br/>find where each invoice starts]
   S --> E1[extract] & E2[extract]
   E1 & E2 --> V[locate on page, validate] --> D[done or needs review]

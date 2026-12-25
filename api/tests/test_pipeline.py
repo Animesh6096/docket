@@ -36,6 +36,10 @@ def test_a_bundle_is_split_and_covers_are_left_out(client, samples: Path):
     found = invoices(client, document)
     assert document["invoices"] == 8 and found[0]["first_page"] == 2  # page 1 is a cover letter
     assert [e["kind"] for e in document["history"]] == ["uploaded", "opened", "split", "finished"]
+    with Session(tasks.engine) as session:  # as if the last invoice had finished first
+        session.exec(text("UPDATE invoices SET first_page = 100 - first_page"))
+        session.commit()
+    assert [i["id"] for i in invoices(client, document)] == [i["id"] for i in reversed(found)]
 
 
 def test_broken_files_fail_alone(client, samples: Path):

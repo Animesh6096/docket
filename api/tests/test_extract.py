@@ -52,6 +52,13 @@ def test_currency_is_only_set_when_the_page_settles_it():
     assert settle(draft(currency="$"), [page(text="Boston, MA 02110 total $10")])["currency"] == "USD"
 
 
+def test_a_garbled_currency_sign_needs_the_page_to_confirm_it():
+    garbled = draft(currency="\x92").model_copy(update={"currency_code": "GBP"})
+    printed = settle(garbled, [page(text="Total £10.00")])["evidence"]["currency"]
+    assert printed["text"] == "£" and printed["box"]
+    assert settle(garbled, [page(text="Total 10.00 €")])["evidence"]["currency"]["box"] is None
+
+
 def test_scans_are_sent_as_images_and_text_as_text(model: Mock):
     extract([page(1), page(2, source="ocr")], lambda n: Image.new("RGB", (9, 9)))
     first, second, picture = model.call_args.args[1]

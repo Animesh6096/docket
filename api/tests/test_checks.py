@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.checks import check
+from app.compare import compare
 from app.models import Invoice
 
 PROOF = {"text": "x", "page": 1, "box": [0, 0, 1, 1]}
@@ -80,3 +81,14 @@ def test_valid_layouts_are_not_flagged():
 
 def test_a_corrected_value_needs_no_proof():
     assert codes(invoice(evidence={"total": {"corrected": True}})) == {}
+
+
+def test_a_misread_number_still_finds_its_partner():
+    left = [invoice(id=1), invoice(id=2, invoice_number="B-2", total=Decimal("9.00"))]
+    right = [invoice(id=3, invoice_number="A-7", customer_name=None), invoice(id=4, invoice_number="C-9", total=None)]
+    pairs = compare(left, right)
+    assert [(p.result, [d.field for d in p.differences]) for p in pairs] == [
+        ("differs", ["invoice_number"]),  # same supplier, date and total. A customer only one side has is no difference
+        ("left_only", []),
+        ("right_only", []),
+    ]

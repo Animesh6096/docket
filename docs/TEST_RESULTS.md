@@ -1,0 +1,115 @@
+# Test results
+
+Last run on 25 December 2026, on an Apple M2 laptop. Repeat it with `make test` and `make e2e`.
+
+| Suite | Passed | Failed | Time |
+|---|---:|---:|---:|
+| Backend, against a real PostgreSQL and the real queue | 119 | 0 | 37 s |
+| Browser, the whole app in Chromium | 11 | 0 | 42 s |
+
+Also run by hand on the same day:
+
+| Check | Result |
+|---|---|
+| 56 sample files through the running system with Gemini | 50 done, 6 broken ones refused, every invoice count right, 205 s on a free key |
+| The same files through `docker compose`, no AI, 1.9 GB of memory, `OCR_WORKERS=1` | 50 done, 6 refused, 28 s. One bad scan gave no invoice, as the built-in rules cannot read it |
+| The same, with four pages read at once | Failed: out of memory. Four scans were given up. The default is now two, and the README states the memory needed |
+| Worker killed (`kill -9`) with 8 jobs running | No file lost, all finished in 65 s |
+| A 1,000-page PDF, digital and scanned | See [the evaluation](EVALUATION.md#a-1000-page-pdf) |
+
+Not tested: the live Claude API (no key was available), the GitHub Actions workflow, and Docker with the default two
+pages at once.
+
+## Backend tests
+
+**Document processing, OCR and spreadsheets** (`test_readers.py`, 23)
+
+- Digital pdf keeps text and positions
+- Long pdf reads every page and any range
+- Ocr reads every image format (4 cases)
+- Ocr reads poor scans
+- Multi page tiff
+- Ocr gives the same text from many threads
+- Tilted rows stay together
+- Spreadsheet formats (3 cases)
+- Every sheet is read
+- Csv with semicolons and old encoding
+- Broken files say what is wrong (6 cases)
+- Unsupported and disguised files
+- Page image has the asked width
+
+**Numbers, dates and positions on the page** (`test_values.py`, 24)
+
+- Parse amount (13 cases)
+- Parse date (8 cases)
+- Date order comes from the whole document
+- Us address
+- Locate needs the exact digits
+
+**AI extraction, both providers** (`test_extract.py`, 18)
+
+- Values become numbers with their place on the page
+- An invented value has no place
+- Currency is only set when the page settles it
+- A garbled currency sign needs the page to confirm it
+- Scans are sent as images and text as text
+- A page cannot close its own wrapper
+- An answer that is too long is asked again in halves
+- One page that is too long fails
+- Split skips pages that are not invoices
+- Rules read an invoice without any model
+- Both providers behave the same (7 cases)
+- The model name picks the key
+
+**Validation and comparison** (`test_checks.py`, 17)
+
+- A good invoice has no findings
+- Each rule (12 cases)
+- A blurred page sends its values to review
+- Valid layouts are not flagged
+- A corrected value needs no proof
+- A misread number still finds its partner
+
+**The whole pipeline, with failures** (`test_pipeline.py`, 11)
+
+- Every file type from upload to invoice
+- A bundle is split and covers are left out
+- Broken files fail alone
+- A second copy is flagged but a ledger row is not
+- Pdf against excel
+- One bad page costs only itself and can be read again
+- A failing model is retried then reported then recovered
+- Running a step twice changes nothing
+- Jobs of a crashed worker are picked up
+- A document without invoices says so
+- Search by word meaning and filter
+
+**API, sign-in, search, corrections** (`test_api.py`, 26)
+
+- Everything but the door needs a session (12 cases)
+- Wrong passwords are slowed down
+- Signing out and forged cookies
+- Security headers and cookie flags
+- Each file is judged on its own
+- A file name cannot leave the folder
+- A file that is too large is refused
+- Correcting a value reruns the checks and is recorded
+- Approving keeps the issues but ends the review
+- Values that make no sense are refused (3 cases)
+- Filters
+- Page text and image
+- A document cannot be reprocessed or compared while it runs
+
+## Browser tests
+
+- Signs in, and says when the password is wrong
+- Uploads many files, refuses the broken one and shows progress to the end
+- Filters documents by status and name
+- Shows the fault, marks the value on the page, and accepts a correction
+- Approves an invoice and then protects the work
+- Asks before unsaved changes are dropped
+- Compares a PDF bundle with an Excel ledger
+- Finds invoices by meaning, by number and by filter
+- Marks the cell a value came from
+- Every page fits every screen and passes the accessibility rules
+- Signs out

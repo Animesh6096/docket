@@ -96,7 +96,7 @@ def me(email: UserDep) -> Me:
     return Me(email=email, extractor=settings.llm_model if settings.llm_key else "built-in rules")
 
 
-@api.post("/documents", status_code=202, tags=["documents"], max_body_size=20 * settings.max_file_mb * MB)
+@api.post("/documents", status_code=202, tags=["documents"], max_body_size=4 * settings.max_file_mb * MB)
 def upload(files: list[UploadFile], session: SessionDep, email: UserDep) -> list[Upload]:
     """Queue any number of files. Each is accepted or refused on its own, and a file seen before is not run twice."""
     return [_accept(file, session, email) for file in files]
@@ -254,9 +254,10 @@ def list_invoices(
     if document_id:
         query = query.where(i.document_id == document_id)
     total = session.exec(select(func.count()).select_from(query.subquery())).one()
-    order = col(i.id) if document_id else col(i.id).desc()
+    # invoices of one document finish in any order, so the order of the pages decides
+    order = (col(i.first_page), col(i.id)) if document_id else (col(i.id).desc(),)
     return InvoiceList(
-        total=total, items=_invoices(session, session.exec(query.order_by(order).limit(limit).offset(offset)).all())
+        total=total, items=_invoices(session, session.exec(query.order_by(*order).limit(limit).offset(offset)).all())
     )
 
 
@@ -320,8 +321,8 @@ def compare_documents(left: uuid.UUID, right: uuid.UUID, session: SessionDep) ->
     for document_id in (left, right):
         if _document(session, document_id).status != Status.done:
             raise HTTPException(409, "Both documents must have finished processing.")
-        rows = session.exec(select(Invoice).where(Invoice.document_id == document_id).order_by(col(Invoice.id)))
-        sides.append(list(rows))
+        mine = select(Invoice).where(Invoice.document_id == document_id)
+        sides.append(list(session.exec(mine.order_by(col(Invoice.first_page), col(Invoice.id)))))
     return compare(*sides)
 
 

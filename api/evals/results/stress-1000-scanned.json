@@ -1,0 +1,15 @@
+{
+ "extractor": "built-in rules",
+ "scanned": true,
+ "pages": 1000,
+ "megabytes": 359.2,
+ "status": "done",
+ "problems": 0,
+ "accepted_after": 2.86648495902773,
+ "read_after": 970.4029261670075,
+ "seconds": 976.5303397920216,
+ "pages_per_second": 1.0240337235328263,
+ "invoices_expected": 1000,
+ "invoices_found": 1000,
+ "number_and_total_right": 1000
+}

@@ -12,7 +12,7 @@
   0,
   0
  ],
- "field_accuracy": 0.6505791505791506,
+ "field_accuracy": 0.7123552123552124,
  "invented": 0,
  "extra_invoices": 0,
  "fields": {
@@ -21,9 +21,8 @@
    "accuracy": 1.0
   },
   "invoice_date": {
-   "correct": 42,
-   "wrong": 32,
-   "accuracy": 0.5675675675675675
+   "correct": 74,
+   "accuracy": 1.0
   },
   "supplier_name": {
    "correct": 73,
@@ -63,11 +62,12 @@
   0,
   0
  ],
+ "false_alarm_codes": {},
  "seconds": {
-  "wall": 136.42850158398505,
-  "median": 7.310862999991514,
-  "p95": 11.088891667022835,
-  "read_per_page": 7.262342475268147
+  "wall": 87.94455720804399,
+  "median": 4.700489708513487,
+  "p95": 5.862135665956885,
+  "read_per_page": 4.660775645794914
  },
  "tokens": {},
  "errors": {},
@@ -151,13 +151,6 @@
   ],
   [
    "test-02.jpg",
-   "invoice_date",
-   "wrong",
-   "2015-06-02",
-   "2015-02-06"
-  ],
-  [
-   "test-02.jpg",
    "subtotal",
    "missing",
    "8.50",
@@ -176,13 +169,6 @@
    "wrong",
    "Care & Repair of Furniture",
    ""
-  ],
-  [
-   "test-03.jpg",
-   "invoice_date",
-   "wrong",
-   "2014-10-01",
-   "2014-01-10"
   ],
   [
    "test-03.jpg",
@@ -396,13 +382,6 @@
   ],
   [
    "test-08.jpg",
-   "invoice_date",
-   "wrong",
-   "2015-08-01",
-   "2015-01-08"
-  ],
-  [
-   "test-08.jpg",
    "subtotal",
    "missing",
    "115.45",
@@ -459,13 +438,6 @@
   ],
   [
    "test-10.jpg",
-   "invoice_date",
-   "wrong",
-   "2021-05-11",
-   "2021-11-05"
-  ],
-  [
-   "test-10.jpg",
    "subtotal",
    "missing",
    "1959.98",
@@ -519,13 +491,6 @@
    "wrong",
    "Magnavox Odyssey 2 Microprocessor Console System w Joy Sticks & 15 Games - 1978",
    ""
-  ],
-  [
-   "test-11.jpg",
-   "invoice_date",
-   "wrong",
-   "2016-07-04",
-   "2016-04-07"
   ],
   [
    "test-11.jpg",
@@ -718,13 +683,6 @@
   ],
   [
    "test-16.jpg",
-   "invoice_date",
-   "wrong",
-   "2015-08-01",
-   "2015-01-08"
-  ],
-  [
-   "test-16.jpg",
    "subtotal",
    "missing",
    "4348.82",
@@ -851,13 +809,6 @@
   ],
   [
    "test-18.jpg",
-   "invoice_date",
-   "wrong",
-   "2017-06-02",
-   "2017-02-06"
-  ],
-  [
-   "test-18.jpg",
    "subtotal",
    "missing",
    "286.02",
@@ -890,13 +841,6 @@
    "wrong",
    "Wine Glass European Style Wine Glass Rack for Home Kitchen Bar Restaurant",
    ""
-  ],
-  [
-   "test-19.jpg",
-   "invoice_date",
-   "wrong",
-   "2021-05-10",
-   "2021-10-05"
   ],
   [
    "test-19.jpg",
@@ -1138,13 +1082,6 @@
   ],
   [
    "test-24.jpg",
-   "invoice_date",
-   "wrong",
-   "2020-03-09",
-   "2020-09-03"
-  ],
-  [
-   "test-24.jpg",
    "subtotal",
    "missing",
    "37654.00",
@@ -1201,13 +1138,6 @@
   ],
   [
    "test-25.jpg",
-   "invoice_date",
-   "wrong",
-   "2015-09-07",
-   "2015-07-09"
-  ],
-  [
-   "test-25.jpg",
    "subtotal",
    "missing",
    "3991.91",
@@ -1257,13 +1187,6 @@
   ],
   [
    "validation-00.jpg",
-   "invoice_date",
-   "wrong",
-   "2021-04-11",
-   "2021-11-04"
-  ],
-  [
-   "validation-00.jpg",
    "subtotal",
    "missing",
    "194.76",
@@ -1306,13 +1229,6 @@
   ],
   [
    "validation-02.jpg",
-   "invoice_date",
-   "wrong",
-   "2016-02-11",
-   "2016-11-02"
-  ],
-  [
-   "validation-02.jpg",
    "subtotal",
    "missing",
    "196.97",
@@ -1338,13 +1254,6 @@
    "wrong",
    "Socialite White Black Striped A Line Dress With Pockets Large",
    ""
-  ],
-  [
-   "validation-03.jpg",
-   "invoice_date",
-   "wrong",
-   "2018-09-11",
-   "2018-11-09"
   ],
   [
    "validation-03.jpg",
@@ -1408,13 +1317,6 @@
    "wrong",
    "Sony PlayStation 3 150GB Charcoal Black Console (Used)",
    ""
-  ],
-  [
-   "validation-05.jpg",
-   "invoice_date",
-   "wrong",
-   "2016-04-07",
-   "2016-07-04"
   ],
   [
    "validation-05.jpg",
@@ -1513,13 +1415,6 @@
    "wrong",
    "Lifefactory 17 OZ Wine Glass 4 Pack with Silicone Sleeves, Grass Green",
    ""
-  ],
-  [
-   "validation-07.jpg",
-   "invoice_date",
-   "wrong",
-   "2012-06-01",
-   "2012-01-06"
   ],
   [
    "validation-07.jpg",
@@ -1670,13 +1565,6 @@
   ],
   [
    "validation-10.jpg",
-   "invoice_date",
-   "wrong",
-   "2019-08-01",
-   "2019-01-08"
-  ],
-  [
-   "validation-10.jpg",
    "subtotal",
    "missing",
    "298.94",
@@ -1772,13 +1660,6 @@
    "wrong",
    "Dell Desktop Computer Tower Quad Intel Core i5 8GB 1TB HD DVD Wifi Windows 10 PC",
    ""
-  ],
-  [
-   "validation-12.jpg",
-   "invoice_date",
-   "wrong",
-   "2018-11-12",
-   "2018-12-11"
   ],
   [
    "validation-12.jpg",
@@ -2034,13 +1915,6 @@
   ],
   [
    "validation-17.jpg",
-   "invoice_date",
-   "wrong",
-   "2019-11-08",
-   "2019-08-11"
-  ],
-  [
-   "validation-17.jpg",
    "subtotal",
    "missing",
    "14014.99",
@@ -2157,13 +2031,6 @@
    "wrong",
    "Sony PlayStation 2 Console Black (SCPH-39001) w/ 2 Controllers and 5 Games",
    ""
-  ],
-  [
-   "validation-20.jpg",
-   "invoice_date",
-   "wrong",
-   "2013-07-03",
-   "2013-03-07"
   ],
   [
    "validation-20.jpg",
@@ -2342,13 +2209,6 @@
   ],
   [
    "validation-23.jpg",
-   "invoice_date",
-   "wrong",
-   "2015-11-02",
-   "2015-02-11"
-  ],
-  [
-   "validation-23.jpg",
    "subtotal",
    "missing",
    "729.75",
@@ -2377,13 +2237,6 @@
   ],
   [
    "validation-24.jpg",
-   "invoice_date",
-   "wrong",
-   "2012-04-08",
-   "2012-08-04"
-  ],
-  [
-   "validation-24.jpg",
    "subtotal",
    "missing",
    "20.00",
@@ -2402,13 +2255,6 @@
    "wrong",
    "Vintage 80s All That Jazz Blue Velvet Dress Small/Medium",
    ""
-  ],
-  [
-   "validation-25.jpg",
-   "invoice_date",
-   "wrong",
-   "2011-12-04",
-   "2011-04-12"
   ],
   [
    "validation-25.jpg",
@@ -2472,13 +2318,6 @@
    "wrong",
    "Colorful Marble Printed Living Room and Bedroom Area Rugs Carpet CNK2413",
    ""
-  ],
-  [
-   "validation-26.jpg",
-   "invoice_date",
-   "wrong",
-   "2020-07-08",
-   "2020-08-07"
   ],
   [
    "validation-26.jpg",
@@ -2755,13 +2594,6 @@
   ],
   [
    "validation-33.jpg",
-   "invoice_date",
-   "wrong",
-   "2013-03-12",
-   "2013-12-03"
-  ],
-  [
-   "validation-33.jpg",
    "subtotal",
    "missing",
    "199.90",
@@ -2818,13 +2650,6 @@
   ],
   [
    "validation-35.jpg",
-   "invoice_date",
-   "wrong",
-   "2011-06-03",
-   "2011-03-06"
-  ],
-  [
-   "validation-35.jpg",
    "subtotal",
    "missing",
    "247.86",
@@ -2857,13 +2682,6 @@
    "wrong",
    "mDesign Metal Wine Rack Storage Organizer, 6 Bottles Chrome",
    ""
-  ],
-  [
-   "validation-36.jpg",
-   "invoice_date",
-   "wrong",
-   "2015-10-05",
-   "2015-05-10"
   ],
   [
    "validation-36.jpg",
@@ -2944,13 +2762,6 @@
   ],
   [
    "validation-38.jpg",
-   "invoice_date",
-   "wrong",
-   "2013-11-12",
-   "2013-12-11"
-  ],
-  [
-   "validation-38.jpg",
    "subtotal",
    "missing",
    "137.62",
@@ -2976,13 +2787,6 @@
    "wrong",
    "Haida: Their Art and Culture",
    ""
-  ],
-  [
-   "validation-39.jpg",
-   "invoice_date",
-   "wrong",
-   "2011-06-08",
-   "2011-08-06"
   ],
   [
    "validation-39.jpg",
@@ -3105,13 +2909,6 @@
   ],
   [
    "validation-43.jpg",
-   "invoice_date",
-   "wrong",
-   "2020-11-08",
-   "2020-08-11"
-  ],
-  [
-   "validation-43.jpg",
    "subtotal",
    "missing",
    "2700.00",
@@ -3130,13 +2927,6 @@
    "wrong",
    "Yilong 1'x1.5' 400Lines Area Rug High Density Hand knotted Silk Carpet 221H",
    ""
-  ],
-  [
-   "validation-44.jpg",
-   "invoice_date",
-   "wrong",
-   "2012-01-10",
-   "2012-10-01"
   ],
   [
    "validation-44.jpg",
@@ -3322,13 +3112,6 @@
   ],
   [
    "validation-48.jpg",
-   "invoice_date",
-   "wrong",
-   "2013-07-12",
-   "2013-12-07"
-  ],
-  [
-   "validation-48.jpg",
    "subtotal",
    "missing",
    "6623.62",
@@ -3382,13 +3165,6 @@
    "wrong",
    "Dell Desktop ComputerlIntel Core 2 Duo 8GB 1TB HD Windows 10 PC 22\" LCD Wifi",
    ""
-  ],
-  [
-   "validation-49.jpg",
-   "invoice_date",
-   "wrong",
-   "2020-05-12",
-   "2020-12-05"
   ],
   [
    "validation-49.jpg",

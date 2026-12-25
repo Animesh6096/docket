@@ -37,7 +37,7 @@ class Filters(BaseModel):
     needs_review: bool | None = None
 
     def params(self) -> dict[str, Any]:
-        escaped = {k: v.replace("\\", r"\\").replace("%", r"\%") for k, v in self if isinstance(v, str)}
+        escaped = {k: re.sub(r"([\\%_])", r"\\\1", v) for k, v in self if isinstance(v, str)}
         return dict(self) | escaped
 
 

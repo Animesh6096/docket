@@ -22,6 +22,7 @@ from app.config import settings
 from app.extract import extract, settle, split
 from app.models import Invoice
 from app.readers import PageData, Unreadable, count_pages, page_image, read_pages, sniff
+from app.tasks import RETRIES
 
 FIELDS = ("invoice_number", "invoice_date", "supplier_name", "customer_name", "subtotal", "tax", "total", "currency")
 
@@ -79,12 +80,20 @@ def measure(folder: Path, only: str) -> dict:
     labels = {n: v for n, v in json.loads((folder / "labels.json").read_text()).items() if n.startswith(only)}
     fields: dict[str, Counter] = {f: Counter() for f in (*FIELDS, "line_items")}
     misses, errors, results = [], {}, {}
+    retried: Counter = Counter()
 
     def attempt(name: str) -> tuple[str, dict | Exception]:
-        try:
-            return name, process(folder / name)
-        except Exception as error:  # noqa: BLE001 - a failure is a measurement here
-            return name, error
+        began = time.perf_counter()
+        for tries in range(RETRIES + 1):  # as the queue does, so a busy provider counts the way it does in the product
+            try:
+                return name, process(folder / name) | {"seconds": time.perf_counter() - began}
+            except Unreadable as error:
+                return name, error
+            except Exception as error:  # noqa: BLE001 - a failure is a measurement here
+                if tries == RETRIES:
+                    return name, error
+                retried[name] += 1
+                time.sleep(4 ** (tries + 1))
 
     began = time.perf_counter()
     with ThreadPoolExecutor(4) as pool:
@@ -166,7 +175,7 @@ def measure(folder: Path, only: str) -> dict:
         "false_alarm_codes": dict(alarms),
         "seconds": {"wall": wall, "median": statistics.median(times), "p95": times[int(len(times) * 0.95)],
                     "read_per_page": sum(r["read_seconds"] for r in done.values()) / pages},
-        "tokens": dict(tokens), "errors": errors, "misses": misses,
+        "tokens": dict(tokens), "retried": dict(retried), "errors": errors, "misses": misses,
     }  # fmt: skip
 
 

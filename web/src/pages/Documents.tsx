@@ -193,7 +193,7 @@ export function Documents() {
           <Empty title="No document matches">Change the name or the status.</Empty>
         ) : (
           <Empty title="Drop invoices anywhere on this page">
-            PDF, JPG, PNG, TIFF, XLSX, XLS or CSV, up to 100 MB each. A PDF may hold many invoices.
+            PDF, JPG, PNG, TIFF, XLSX, XLS or CSV, up to 500 MB each. A PDF may hold many invoices.
           </Empty>
         ))}
       {!!list.data?.total && (

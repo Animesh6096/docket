@@ -8,9 +8,7 @@ from pathlib import Path
 
 import uvicorn
 
-from app.config import settings
-from evals.samples import make_dataset
-from tests.conftest import reset
+from tests.conftest import make_dataset, reset, settings
 
 if __name__ == "__main__":
     settings.data_dir = Path(tempfile.mkdtemp())

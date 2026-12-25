@@ -18,9 +18,9 @@ class Settings(BaseSettings):
     llm_model: str = "claude-opus-5-6"
 
     data_dir: Path = Path("data")
-    max_file_mb: int = 100
+    max_file_mb: int = 500  # a scan of 1,000 pages is often larger than 100 MB
     max_pages: int = 5000
-    ocr_workers: int = 4
+    ocr_workers: int = 2  # each needs up to 0.8 GB of memory, and more than two were no faster on eight cores
     ai_workers: int = 12
 
     @property

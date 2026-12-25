@@ -12,14 +12,13 @@
   0,
   0
  ],
- "field_accuracy": 0.9942084942084942,
+ "field_accuracy": 0.9961389961389961,
  "invented": 0,
  "extra_invoices": 0,
  "fields": {
   "invoice_number": {
-   "correct": 73,
-   "wrong": 1,
-   "accuracy": 0.9864864864864865
+   "correct": 74,
+   "accuracy": 1.0
   },
   "invoice_date": {
    "correct": 74,
@@ -67,15 +66,16 @@
  ],
  "false_alarm_codes": {},
  "seconds": {
-  "wall": 281.76904379198095,
-  "median": 13.628088416502578,
-  "p95": 24.652725207968615,
-  "read_per_page": 9.155222881164534
+  "wall": 224.17389741702937,
+  "median": 7.036270020500524,
+  "p95": 39.2847749160137,
+  "read_per_page": 3.0882417105249997
  },
  "tokens": {
   "input_tokens": 113368,
-  "output_tokens": 44944
+  "output_tokens": 44955
  },
+ "retried": {},
  "errors": {},
  "misses": [
   [
@@ -98,13 +98,6 @@
    "wrong",
    "907-77-8965",
    "George, Casey and Harris"
-  ],
-  [
-   "validation-37.jpg",
-   "invoice_number",
-   "wrong",
-   "77833987",
-   "7833987"
   ],
   [
    "validation-47.jpg",
