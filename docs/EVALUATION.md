@@ -98,6 +98,55 @@ With either model, three good invoices went to review, for the same reasons. Whe
 running system, they were two bad scans where OCR could not confirm what the model had read correctly, and the ledger
 row whose total was altered on purpose, so stopping that one was right.
 
+## Bangladeshi invoices
+
+Made by [`bangla.py`](../api/evals/bangla.py) and drawn by a real browser, because Bangla letters join and change order:
+VAT challans (Mushak 6.3) and cash memos in Bangla with Bangla digits, the same challan with English digits, and English
+invoices in taka. Amounts use lakh commas (১২,৩৪,৫৬৭.০০). Each is there as a digital PDF and as a scan, one scan in four a
+bad one, plus registers in Excel and CSV with Bangla headings. No public labelled set of Bangla invoices was found, so
+these layouts are simple and the accuracy is an upper bound here too.
+
+35 files, 35 readable pages, 62 labelled invoices.
+
+|  | Gemini 3.5 Flash-Lite | Claude Haiku 5.5 | Built-in rules, no AI |
+| --- | ---: | ---: | ---: |
+| **Fields correct** | **97.8%** | **99.4%** | **94.6%** |
+| Line items correct | 75.8% | 96.6% | 66.4% |
+| Values invented where none is printed | 0 | 0 | 0 |
+| Fields wrong or missing, with nobody asked to look | 0 | 0 | 5 |
+| Success rate (readable files processed) | 100% | 100% | 100% |
+| Failure rate | 0% | 0% | 0% |
+| Files that needed a retry | 0 | 0 | 0 |
+| Time per document, median | 6.8 s | 14.1 s | 10.3 s |
+| Time per document, 95th percentile | 38.7 s | 24.4 s | 13.1 s |
+| Whole set, four documents at a time | 87 s | 120 s | 72 s |
+| Model cost per 1,000 pages | $1.60 | not measured | $0 |
+
+Field by field:
+
+|  | Gemini 3.5 Flash-Lite | Claude Haiku 5.5 | Built-in rules, no AI |
+| --- | ---: | ---: | ---: |
+| Invoice number | 95.2% | 96.8% | 88.7% |
+| Invoice date | 98.4% | 100% | 95.2% |
+| Supplier name | 100% | 100% | 96.8% |
+| Customer name | 100% | 100% | 93.5% |
+| Subtotal | 98.4% | 98.4% | 95.2% |
+| Tax | 96.8% | 100% | 95.2% |
+| Total | 93.5% | 100% | 95.2% |
+| Currency | 100% | 100% | 96.8% |
+
+The same files before the system knew Bangla. Gemini 3.5 Flash-Lite: 71.6% of fields and 44.1% of line items correct. Built-in rules, no AI: 10.3% of fields and 0.0% of line items correct.
+
+Gemini Flash-Lite reads Bangla digits in a picture less well than Latin ones: most of its misses are single digits in
+scans. Every invoice with a wrong field was stopped for review, by the arithmetic or by the second reader. The rules have no
+second reader: five wrong or missing fields passed unnoticed, most of them in a bad scan where OCR lost the decimal
+points of every amount, so that the sums still agreed. Use a model for scans.
+
+The times are not comparable with the other tables, because the laptop was busy with other work. Gemini's run was made
+before the last two corrections to how Bangla labels are read, as the free key's 500 requests a day were then used up.
+The English files were read again after Bangla was added: the accuracy of the rules and the text of every digital page
+and sheet stayed the same, and scans took about 4% longer.
+
 ## A 1,000-page PDF
 
 Uploaded to the running API and processed by one worker with the built-in rules, so this measures the system and not a
@@ -128,6 +177,8 @@ highest of three samples. It now reads two at once, which took as long on 30 sca
 - **Correct** means equal after parsing: the same number to the cent, the same date, the same code. Names may differ by
   one or two characters, as OCR would cause. A line item is correct only if every labelled part of it is.
 - **Invented** means a value was returned where the label says none is printed.
+- **Nobody asked to look** counts wrong or missing fields of invoices that no check sent to review. Line items are not
+  in this count.
 - **Success rate** is the share of readable files that finished without an error, whatever their accuracy.
 - Gemini was called through the product's own code, on a free-tier key. The provider throttled it, and those waits are
   in its times. A file that fails for such a reason is tried up to three more times, as the product's queue does.
@@ -142,6 +193,7 @@ highest of three samples. It now reads two at once, which took as long on 30 sca
 cd api
 uv run python -m evals.samples                                  # synthetic files
 uv run python -m evals.real                                     # download the public set
+uv run python -m evals.bangla                                   # Bangladeshi files
 uv run python -m evals.run real --extractor api --model gemini-3.5-flash-lite
 uv run python -m evals.run synthetic --extractor rules
 uv run python -m evals.stress 1000                              # needs the app running

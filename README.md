@@ -10,10 +10,12 @@ doubtful ones to a person.
 |---|---|
 | **Reads** | PDF (digital, scanned, mixed, 1,000+ pages, many invoices in one file), JPG, PNG, TIFF, XLSX, XLS, CSV |
 | **Extracts** | Number, date, supplier, customer, subtotal, discount, shipping, tax, total, currency, line items |
+| **Languages** | English and Bangla: ১২,৩৪,৫৬৭/-, ৳ and Tk, Bangla months, Mushak 6.3 challans, cash memos |
 | **Checks** | Missing values, values not on the page, line and total arithmetic, duplicates, dates, currency, poor scans |
 | **Compares** | Any two documents: PDF with PDF, PDF with Excel |
 | **Finds** | By field, by word and by meaning, in one query |
 
+- [The brief, point by point](docs/REQUIREMENTS.md)
 - [Architecture and database schema](docs/ARCHITECTURE.md)
 - [Evaluation: accuracy, speed, failures](docs/EVALUATION.md)
 - [Test results](docs/TEST_RESULTS.md)
@@ -69,6 +71,10 @@ cd api && uv run python -m evals.samples    # writes 56 labelled files to evals/
 Upload them all. Then compare `bundle-0.pdf` with `ledger.xlsx`: five invoices match, two differ, and each side has one
 the other lacks.
 
+```bash
+uv run python -m evals.bangla               # 35 Bangladeshi files in evals/data/bangla, after make setup
+```
+
 ## Test it
 
 ```bash
@@ -120,5 +126,9 @@ Every route needs the session cookie from `POST /api/login`, except login, logou
 - One role: everyone who signs in can do everything. The first account comes from `.env`; there is no screen to add more.
 - Failed sign-ins are counted per API process, so several API replicas each keep their own count.
 - Files live on a disk that the API and the workers share. Workers on several machines need a network volume.
-- The embedding model is English. Keyword search works in any language.
+- The embedding model is English. Keyword search works in any language, and Bangla searches use only that.
+- A Bangla PDF is read from its picture, because such files store letter shapes and not spelling. Digits still come from
+  the file. That costs as much time as a scan.
+- Bangla digits on bad scans are misread more often than Latin ones, by OCR and by small models. See the
+  [evaluation](docs/EVALUATION.md#bangladeshi-invoices).
 - A page is read once: after a model upgrade, documents people have already corrected are not processed again.

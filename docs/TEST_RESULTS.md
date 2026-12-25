@@ -4,8 +4,8 @@ Last run on 25 December 2026, on an Apple M2 laptop. Repeat it with `make test` 
 
 | Suite | Passed | Failed | Time |
 |---|---:|---:|---:|
-| Backend, against a real PostgreSQL and the real queue | 119 | 0 | 37 s |
-| Browser, the whole app in Chromium | 11 | 0 | 42 s |
+| Backend, against a real PostgreSQL and the real queue | 135 | 0 | 57 s |
+| Browser, the whole app in Chromium | 11 | 0 | 73 s |
 
 Also run by hand on the same day:
 
@@ -14,6 +14,7 @@ Also run by hand on the same day:
 | 56 sample files through the running system with Gemini | 50 done, 6 broken ones refused, every invoice count right, 205 s on a free key |
 | The same files through `docker compose`, no AI, 1.9 GB of memory, `OCR_WORKERS=1` | 50 done, 6 refused, 28 s. One bad scan gave no invoice, as the built-in rules cannot read it |
 | 9 sample files through `docker compose` with Gemini | 8 done, the locked one refused, 13 s |
+| 6 Bangladeshi files through `docker compose`, no AI | All done in 10 s, every total right, found by Bangla word and by number. One scan lost the first letter of its number |
 | Every step of the README without Docker, in a fresh clone | Works, all tests pass there too |
 | The same, with four pages read at once | Failed: out of memory. Four scans were given up. The default is now two, and the README states the memory needed |
 | Worker killed (`kill -9`) with 8 jobs running | No file lost, all finished in 65 s |
@@ -24,7 +25,7 @@ pages at once.
 
 ## Backend tests
 
-**Document processing, OCR and spreadsheets** (`test_readers.py`, 23)
+**Document processing, OCR and spreadsheets** (`test_readers.py`, 26)
 
 - Digital pdf keeps text and positions
 - Long pdf reads every page and any range
@@ -33,6 +34,8 @@ pages at once.
 - Multi page tiff
 - Ocr gives the same text from many threads
 - Tilted rows stay together
+- Bangla pages (a printed and a scanned one)
+- Pieces of a word are joined but columns are not
 - Spreadsheet formats (3 cases)
 - Every sheet is read
 - Csv with semicolons and old encoding
@@ -40,26 +43,30 @@ pages at once.
 - Unsupported and disguised files
 - Page image has the asked width
 
-**Numbers, dates and positions on the page** (`test_values.py`, 24)
+**Numbers, dates and positions on the page** (`test_values.py`, 33)
 
-- Parse amount (13 cases)
-- Parse date (8 cases)
+- Parse amount (17 cases)
+- Parse date (12 cases)
 - Date order comes from the whole document
 - Us address
 - Locate needs the exact digits
+- Locate tells Bangla words apart
 
-**AI extraction, both providers** (`test_extract.py`, 18)
+**AI extraction, both providers** (`test_extract.py`, 21)
 
 - Values become numbers with their place on the page
 - An invented value has no place
 - Currency is only set when the page settles it
 - A garbled currency sign needs the page to confirm it
 - Scans are sent as images and text as text
+- A Bangla page is sent as text and image
+- Bangla invoice becomes plain numbers
 - A page cannot close its own wrapper
 - An answer that is too long is asked again in halves
 - One page that is too long fails
 - Split skips pages that are not invoices
 - Rules read an invoice without any model
+- A table heading is not the label of a total
 - Both providers behave the same (7 cases)
 - The model name picks the key
 
@@ -72,7 +79,7 @@ pages at once.
 - A corrected value needs no proof
 - A misread number still finds its partner
 
-**The whole pipeline, with failures** (`test_pipeline.py`, 11)
+**The whole pipeline, with failures** (`test_pipeline.py`, 12)
 
 - Every file type from upload to invoice
 - A bundle is split and covers are left out
@@ -84,6 +91,7 @@ pages at once.
 - Running a step twice changes nothing
 - Jobs of a crashed worker are picked up
 - A document without invoices says so
+- Bangladeshi files from upload to search and cross check
 - Search by word meaning and filter
 
 **API, sign-in, search, corrections** (`test_api.py`, 26)

@@ -64,6 +64,9 @@ This is the part of the brief that decides whether anyone can trust the output, 
 For scans the model reads the picture and never sees the OCR text. That makes OCR an **independent second reader**: a
 value both agree on is good, and a value only the model saw goes to review.
 
+A PDF in Bangla is the exception: the model gets the picture and the text, because its text layer has exact digits and
+broken spelling. There the check is against the digits stored in the file.
+
 ## Database
 
 ```mermaid
@@ -159,6 +162,7 @@ a float. The schema is created by [one migration](../api/migrations/versions/000
 | Queue inside PostgreSQL ([Procrastinate](https://procrastinate.readthedocs.io)) | Redis and BullMQ | Document and job commit together, so neither can exist without the other |
 | pgvector | A vector database | Filters and similarity in one query over the same rows, nothing to keep in sync |
 | Line items and evidence as JSONB | A table each | They are always read and replaced as a whole with their invoice |
+| Tesseract beside RapidOCR, for Bangla only | One engine | RapidOCR is better on English but has no Bangla, and takes Bangla digits for Latin ones with full confidence |
 | Local OCR and embeddings | A cloud OCR service | No fee per page and no second company that sees the documents |
 | One request per invoice | One per page, or one per file | A page is too little for an invoice that runs on, and a file is too much to retry |
 | Sheets with known columns read by code | Sending them to the model | Exact, instant and free |
