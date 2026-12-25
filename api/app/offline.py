@@ -5,24 +5,32 @@ from itertools import groupby
 
 from app.readers import PageData, Span
 from app.schema import AMOUNTS, Draft, Line, Printed, Start, merge
-from app.values import SYMBOLS, parse_amount, parse_date
+from app.values import LETTER, SYMBOLS, parse_amount, parse_date
 
 LABELS = {
-    "invoice_number": r"(?:tax )?(?:invoice|inv|bill|receipt)\s*(?:number|num|no|id|#)[\s.:#]*",
-    "invoice_date": r"(?:invoice date|date of issue|issue date|issued(?: on)?|date)\b[\s:]*",
-    "supplier_name": r"(?:seller|supplier|vendor|from|sold by)\b\s*:?\s*",
-    "customer_name": r"(?:client|customer|buyer|bill(?:ed)? to|sold to|invoice to)\b\s*:?\s*",
-    "subtotal": r"(?:sub\s*-?total|net total|net amount|total net|taxable amount)\b[\s:]*",
+    "invoice_number": r"(?:tax )?(?:invoice|inv|bill|receipt|challan|memo)\s*(?:number|num|no|id|#)[\s.:#]*"
+    r"|(?:চালানপত্র|চালান|বিল|মেমো) (?:নম্বর|নং)[\s.:]*",
+    "invoice_date": r"(?:invoice date|date of issue|issue date|issued(?: on)?|date)\b[\s:]*"
+    r"|(?:চালানের |বিলের )?তারিখ[\s:]*",
+    "supplier_name": r"(?:seller|supplier|vendor|from|sold by)\b\s*:?\s*|(?:সরবরাহকারী|বিক্রেতা)(?:র নাম)?\s*:\s*",
+    "customer_name": r"(?:client|customer|buyer|bill(?:ed)? to|sold to|invoice to)\b\s*:?\s*"
+    r"|(?:ক্রেতা|গ্রাহকে?)(?:র নাম)?\s*:\s*",
+    "subtotal": r"(?:sub\s*-?total|net total|net amount|total net|taxable amount)\b[\s:]*"
+    r"|(?:উপমোট|মোট মূল্য|মোট মুল্য)[\s:]*",
     "discount": r"discount\b[\s:]*",
     "shipping": r"(?:shipping|freight|delivery)\b[\s:]*",
-    "tax": r"(?:(?:sales )?tax|vat|gst|total vat)\b(?!\s*(?:id|no|reg|invoice))[\s:]*",
-    "total": r"(?:(?:grand |invoice )?total(?: due| amount)?|amount due|balance due)\b(?!\s*(?:net|vat|tax))[\s:]*",
+    "tax": r"(?:(?:sales )?tax|vat|gst|total vat)\b(?!\s*(?:id|no|reg|invoice))[\s:]*|(?:ম[ুূ]সক|ভ্যাট)(?!-)[\s:]*",
+    "total": r"(?:(?:grand |invoice )?total(?: due| amount)?|amount due|balance due)\b(?!\s*(?:net|vat|tax))[\s:]*"
+    r"|সর্বমোট[\s:]*",
 }
-ROW_END = re.compile(r"(?:sub\s*-?total|summary|total|tax|vat|discount|shipping|notes?|thank)\b", re.I)
+ROW_END = re.compile(
+    r"(?:sub\s*-?total|summary|total|tax|vat|discount|shipping|notes?|thank|(?:উপ|সর্ব)?মোট|ম[ুূ]সক|ভ্যাট)\b", re.I
+)
 CODE = re.compile(r"\b(USD|EUR|GBP|INR|CAD|AUD|JPY|CHF|PLN|SGD|AED|IDR|BDT)\b")
 
 
-QUANTITY = re.compile(r"\b(qty|quantity)\b", re.I)
+QUANTITY = re.compile(r"\b(qty|quantity)\b|পরিমাণ", re.I)
+MONEY_SIGN = re.compile("|".join([CODE.pattern, *map(re.escape, SYMBOLS)]))
 
 
 def _rows(page: PageData) -> list[list[Span]]:
@@ -33,16 +41,20 @@ def _rows(page: PageData) -> list[list[Span]]:
 
 
 def _after(rows: list[list[Span]], label: str, accept) -> str | None:
-    """The value printed after a label: in the same span, else to its right, else just below it."""
+    """The value printed after a label: in the same span, else to its right, else just below any such label."""
+    below = []
     for y, row in enumerate(rows):
         for x, span in enumerate(row):
             if not (match := re.match(label, span[0], re.I)):
                 continue
-            below = [s for next_row in rows[y + 1 : y + 3] for s in next_row if s[1] < span[3] and s[3] > span[1]]
-            for text in (span[0][match.end() :], *(s[0] for s in row[x + 1 :]), *(s[0] for s in below[:1])):
-                if text.strip() and accept(text.strip()):
-                    return text.strip()
-    return None
+            for text in (span[0][match.end() :], *(s[0] for s in row[x + 1 :])):
+                if (text := text.strip(" :")) and accept(text):
+                    return text
+            if any(QUANTITY.search(s[0]) for s in row):  # a heading of the goods table, what is below it is no total
+                continue
+            under = (s[0] for next_row in rows[y + 1 : y + 3] for s in next_row if s[1] < span[3] and s[3] > span[1])
+            below += [text for text in [next(under, "")] if accept(text)]
+    return below[0] if below else None
 
 
 def _lines(page: PageData, rows: list[list[Span]]) -> list[Line]:
@@ -51,13 +63,14 @@ def _lines(page: PageData, rows: list[list[Span]]) -> list[Line]:
     for row in rows[header + 1 :] if header is not None else []:
         if ROW_END.match(row[0][0]):
             break
-        words = [s[0] for s in row if parse_amount(s[0]) is None or re.search(r"[^\W\d_]{2}", s[0])]
+        words = [
+            s[0] for s in row if parse_amount(s[0]) is None or re.search(rf"{LETTER}{{2}}", MONEY_SIGN.sub("", s[0]))
+        ]
         numbers = [s[0] for s in row if s[0] not in words and not re.fullmatch(r"\d+\.", s[0])]
         if words and len(numbers) >= 3:
+            name = next((word for word in words if len(word) > 1), words[0])
             quantity, price, amount = numbers[-3:]
-            items.append(
-                Line(page=page.number, description=words[0], quantity=quantity, unit_price=price, amount=amount)
-            )
+            items.append(Line(page=page.number, description=name, quantity=quantity, unit_price=price, amount=amount))
     return items
 
 

@@ -2,6 +2,7 @@
 
 import re
 from itertools import groupby
+from unicodedata import normalize
 
 from rapidfuzz import fuzz
 
@@ -10,21 +11,26 @@ from app.schema import AMOUNTS, FIELDS, Draft, Line, Printed
 from app.values import SYMBOLS, Box, parse_amount
 
 HEADERS = {
-    "invoice_number": "invoice number|invoice no|invoice|invoice id|inv no|inv number|bill no|bill number|document no",
-    "invoice_date": "invoice date|date|issue date|bill date|document date",
-    "supplier_name": "supplier|supplier name|vendor|vendor name|seller|seller name",
-    "customer_name": "customer|customer name|client|client name|buyer|bill to",
-    "subtotal": "subtotal|sub total|net total|net amount|taxable amount|total net|amount before tax",
-    "discount": "discount|discount amount",
-    "shipping": "shipping|freight|delivery|shipping cost",
-    "tax": "tax|tax amount|vat|vat amount|gst|sales tax|total tax|total vat",
-    "total": "total|total amount|invoice total|grand total|amount due|gross amount|total gross|total due",
-    "currency": "currency|currency code|ccy",
-    "description": "description|item|item description|product|service",
-    "quantity": "quantity|qty",
-    "unit_price": "unit price|price|rate|unit cost|net price",
-    "amount": "line total|line amount|amount|item total|net worth",
+    "invoice_number": "invoice number|invoice no|invoice|invoice id|inv no|inv number|bill no|bill number|document no"
+    "|challan no|challan number|memo no|চালান নম্বর|চালান নং|চালানপত্র নম্বর|বিল নম্বর|বিল নং|মেমো নং",
+    "invoice_date": "invoice date|date|issue date|bill date|document date|challan date|তারিখ|চালানের তারিখ|বিলের তারিখ",
+    "supplier_name": "supplier|supplier name|vendor|vendor name|seller|seller name"
+    "|সরবরাহকারী|সরবরাহকারীর নাম|বিক্রেতা|বিক্রেতার নাম",
+    "customer_name": "customer|customer name|client|client name|buyer|bill to|ক্রেতা|ক্রেতার নাম|গ্রাহক|গ্রাহকের নাম",
+    "subtotal": "subtotal|sub total|net total|net amount|taxable amount|total net|amount before tax|উপমোট",
+    "discount": "discount|discount amount|ছাড়",
+    "shipping": "shipping|freight|delivery|shipping cost|পরিবহন খরচ|ডেলিভারি চার্জ",
+    "tax": "tax|tax amount|vat|vat amount|gst|sales tax|total tax|total vat|ভ্যাট|মূসক|মূসকের পরিমাণ|ভ্যাটের পরিমাণ",
+    "total": "total|total amount|invoice total|grand total|amount due|gross amount|total gross|total due"
+    "|সর্বমোট|সর্বমোট মূল্য|সর্বমোট টাকা",
+    "currency": "currency|currency code|ccy|মুদ্রা",
+    "description": "description|item|item description|product|service|পণ্যের বিবরণ|পণ্যের নাম|বিবরণ|পণ্য",
+    "quantity": "quantity|qty|পরিমাণ",
+    "unit_price": "unit price|price|rate|unit cost|net price|একক মূল্য|দর",
+    "amount": "line total|line amount|amount|item total|net worth|মোট মূল্য|মূল্য",
 }
+CODES = ("BDT", "USD", "EUR", "GBP", "INR")
+UNITS = {"tk", "taka", "টাকা", normalize("NFC", "টাকায়"), *map(str.lower, CODES)}  # as in Total (BDT)
 LINE_COLUMNS = ("description", "quantity", "unit_price", "amount")
 
 
@@ -40,9 +46,11 @@ def map_columns(cells: dict[int, Cell]) -> dict[str, int]:
     """Match header cells to fields, best match first. Each column and each field is used once."""
     scores = []
     for column, cell in cells.items():
-        header = " ".join(re.findall(r"[a-z]+", cell.text.lower().replace("#", " no ")))
+        words = re.findall(r"[a-zঀ-৿]+", cell.text.lower().replace("#", " no "))
+        header = " ".join(words[:1] + [word for word in words[1:] if word not in UNITS])
         for field, names in HEADERS.items():
-            if header and (score := max(fuzz.ratio(header, name) for name in names.split("|"))) >= 88:
+            known = normalize("NFC", names).split("|")
+            if header and (score := max(fuzz.ratio(header, name) for name in known)) >= 88:
                 scores.append((score, field, column))
     mapping: dict[str, int] = {}
     for _, field, column in sorted(scores, reverse=True):
@@ -60,11 +68,11 @@ def read_table(pages: list[PageData]) -> list[Draft]:
     for at, row in enumerate(rows[:20]):
         columns = map_columns(row)
         if "invoice_number" in columns and columns.keys() & {"total", "amount"} and len(columns) >= 3:
-            return _read_rows(rows[at + 1 :], columns)
+            return _read_rows(rows[at + 1 :], columns, [row[columns[n]] for n in (*AMOUNTS, "amount") if n in columns])
     return []
 
 
-def _read_rows(rows: list[dict[int, Cell]], columns: dict[str, int]) -> list[Draft]:
+def _read_rows(rows: list[dict[int, Cell]], columns: dict[str, int], heads: list[Cell]) -> list[Draft]:
     records = [{field: row[column] for field, column in columns.items() if column in row} for row in rows]
     has_lines = "amount" in columns or "description" in columns
     groups: list[list[dict[str, Cell]]] = []
@@ -77,15 +85,15 @@ def _read_rows(rows: list[dict[int, Cell]], columns: dict[str, int]) -> list[Dra
             groups[-1].append(record)
         elif number:
             groups.append([record])
-    return [_draft(group, has_lines) for group in groups]
+    return [_draft(group, has_lines, heads) for group in groups]
 
 
-def _draft(group: list[dict[str, Cell]], has_lines: bool) -> Draft:
+def _draft(group: list[dict[str, Cell]], has_lines: bool, heads: list[Cell]) -> Draft:
     values = {field: next((r[field] for r in group if field in r), None) for field in FIELDS}
     code = values["currency"] and values["currency"].text.strip()
-    if not code:  # the symbol may sit in the amounts instead
-        for cell in (values[name] for name in AMOUNTS if values[name]):
-            if symbol := next((s for s in SYMBOLS if s in cell.text), None):
+    if not code:  # the symbol may sit in the amounts or their headers instead
+        for cell in (*(values[name] for name in AMOUNTS if values[name]), *heads):
+            if symbol := next((s for s in (*SYMBOLS, *CODES) if s in cell.text), None):
                 values["currency"], code = cell.model_copy(update={"text": symbol}), symbol
                 break
     lines = []
