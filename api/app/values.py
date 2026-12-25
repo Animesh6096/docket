@@ -10,6 +10,13 @@ from app.readers import PageData, Span
 
 Box = tuple[float, float, float, float]
 SYMBOLS = {"€": "EUR", "£": "GBP", "₹": "INR", "₩": "KRW", "zł": "PLN", "Rp": "IDR", "R$": "BRL", "₺": "TRY"}
+SYMBOLS |= {"৳": "BDT", "Tk": "BDT", "টাকা": "BDT"}
+DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+BANGLA_MONTHS = {
+    "জানু": "Jan", "ফেব্রু": "Feb", "মার্চ": "Mar", "এপ্রিল": "Apr", "মে": "May", "জুন": "Jun", "জুলাই": "Jul",
+    "আগ": "Aug", "সেপ্ট": "Sep", "অক্টো": "Oct", "নভে": "Nov", "ডিসে": "Dec",
+}  # fmt: skip
+LETTER = r"(?:[^\W\d_]|[ঁ-ৣ])"  # Python does not count Bangla vowel signs as letters
 NAMED_DATES = ("%d %b %Y", "%d %B %Y", "%b %d %Y", "%B %d %Y", "%d %b %y", "%b %d %y")
 NUMERIC_DATE = re.compile(r"(?<!\d)(\d{1,2})[./\- ](\d{1,2})[./\- ](\d{4}|\d{2})(?!\d)")
 
@@ -20,10 +27,10 @@ US_ADDRESS = re.compile(rf"\b(?:{STATES}),? \d{{5}}(?:-\d{{4}})?\b|\bUSA\b")
 
 
 def parse_amount(text: str | None) -> Decimal | None:
-    """Read 1,234.50 and 1.234,50 and (12.00) alike. Percentages and anything unclear are None, never a guess."""
+    """Read 1,234.50, 1.234,50, (12.00) and ১,২৩,৪৫০/- alike. Percentages and anything unclear are None, no guess."""
     if not text or "%" in text:
         return None
-    digits = re.sub(r"[^\d.,()\-]", "", re.sub(r"[^\W\d_]+\.", "", text))
+    digits = re.sub(r"[^\d.,()\-]", "", re.sub(rf"{LETTER}+\.|/[-=]", "", text))  # Rs. and the /- after whole taka
     negative = digits.startswith(("-", "(")) or digits.endswith("-")
     digits = digits.strip("()-").rstrip(".,")
     mark = max(digits.rfind("."), digits.rfind(","))
@@ -49,7 +56,8 @@ def month_first(text: str) -> bool | None:
 
 
 def parse_date(text: str | None, us_order: bool | None = None) -> date | None:
-    clean = re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", (text or "").replace(",", " "), flags=re.I)
+    clean = re.sub(r"[ঀ-৿]+", _month, (text or "").translate(DIGITS).replace(",", " "))
+    clean = re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", clean, flags=re.I)
     clean = " ".join(re.sub(r"\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b", "", clean, flags=re.I).split())
     if iso := re.search(r"(?<!\d)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)", clean):
         year, month, day = map(int, iso.groups())
@@ -65,10 +73,16 @@ def parse_date(text: str | None, us_order: bool | None = None) -> date | None:
             except ValueError:
                 continue
         return None
+    if year < 1900:  # a year of the Bangla calendar, such as 1432
+        return None
     try:
         return date(year, month, day)
     except ValueError:
         return None
+
+
+def _month(word: re.Match) -> str:
+    return next((f" {month} " for start, month in BANGLA_MONTHS.items() if word[0].startswith(start)), " ")
 
 
 def ambiguous_date(text: str, us_order: bool | None) -> bool:
@@ -79,7 +93,7 @@ def ambiguous_date(text: str, us_order: bool | None) -> bool:
 def locate(text: str, page: PageData, last: bool = False) -> Box | None:
     """Box of `text` on the page, or None if it is not printed there. Digits must match exactly; names may differ by
     an OCR slip. `last` picks the final occurrence, which is where totals are."""
-    tokens = re.findall(r"[^\W\d_]+|\d+", text)
+    tokens = re.findall(rf"{LETTER}+|\d+", text)
     if not text.strip():
         return None
     if tokens:
