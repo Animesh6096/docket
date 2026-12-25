@@ -21,3 +21,6 @@ Fields
 - line_items: every goods or service row in order, never a summary row. Join a description that wraps over several rows. amount is the line total before tax when both are printed.
 
 A scanned page comes as an image after its page number. Look closely at decimal points and thousands separators.
+A page with both text and an image: take digits from the text, and the spelling of words from the image.
+
+Bangla documents: keep Bangla letters and digits as printed. ৳, Tk and টাকা mean BDT. On the VAT form Mushak 6.3 (মূসক-৬.৩), the BIN is a tax number, not the invoice number.

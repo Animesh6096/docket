@@ -4,15 +4,16 @@ import re
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
+from unicodedata import normalize
 
 from PIL import Image
 
 from app import llm, offline
 from app.config import settings
-from app.readers import PageData
+from app.readers import BANGLA, PageData
 from app.schema import AMOUNTS, FIELDS, Draft, Drafts, Printed, Starts, merge
 from app.tables import read_table
-from app.values import SYMBOLS, US_ADDRESS, ambiguous_date, locate, month_first, parse_amount, parse_date
+from app.values import DIGITS, SYMBOLS, US_ADDRESS, ambiguous_date, locate, month_first, parse_amount, parse_date
 
 SPLIT_WINDOW = 100
 PART = 8  # pages per request; longer invoices are read in parts and joined
@@ -51,6 +52,8 @@ def extract(pages: list[PageData], render: Render) -> tuple[list[Draft], dict | 
             content += [_block(page.number, "Scan, attached as an image."), render(page.number)]
         else:
             content.append(_block(page.number, page.text))
+            if page.source == "text" and BANGLA.search(page.text):  # the text has exact digits, the picture exact words
+                content.append(render(page.number))
     try:
         answer, usage = llm.ask("extract", content, Drafts)
         return answer.invoices, usage
@@ -70,7 +73,7 @@ def settle(draft: Draft, pages: list[PageData]) -> dict[str, Any]:
     evidence: dict[str, Any] = {}
     for name in FIELDS:
         printed: Printed | None = getattr(draft, name)
-        if printed is None or not (text := printed.text.strip()):
+        if printed is None or not (text := normalize("NFC", printed.text).strip()):
             continue
         page, box = _find(printed, pages, last=name in AMOUNTS)
         evidence[name] = {"text": text, "page": page.number, "box": box}
@@ -87,7 +90,7 @@ def settle(draft: Draft, pages: list[PageData]) -> dict[str, Any]:
             if not box and (sign := next((s for s in signs if signs[s] == code and locate(s, page)), None)):
                 evidence[name] |= {"text": sign, "box": locate(sign, page)}
         else:
-            values[name] = text
+            values[name] = text.translate(DIGITS) if name == "invoice_number" else text
     lines, places = [], []
     for line in draft.line_items:
         page = next((p for p in pages if p.number == line.page), pages[0])
@@ -120,7 +123,9 @@ def _find(printed: Printed, pages: list[PageData], last: bool) -> tuple[PageData
     ordered = sorted(pages, key=lambda p: p.number != printed.page)
     if box := getattr(printed, "box", None):
         return ordered[0], box
-    return next(((p, box) for p in ordered if (box := locate(printed.text, p, last))), (ordered[0], None))
+    return next(
+        ((p, box) for p in ordered if (box := locate(normalize("NFC", printed.text), p, last))), (ordered[0], None)
+    )
 
 
 def _number(text: str, page: PageData) -> Decimal | None:

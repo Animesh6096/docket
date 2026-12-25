@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.readers import PageData, Unreadable, arrange, count_pages, page_image, read_pages, sniff
+from app.readers import PageData, Unreadable, _join, arrange, count_pages, page_image, read_pages, sniff
 
 
 def read(path: Path) -> list[PageData]:
@@ -102,3 +102,15 @@ def test_unsupported_and_disguised_files():
 
 def test_page_image_has_the_asked_width(samples: Path):
     assert page_image(samples / "digital-00.pdf", "pdf", 1, 700).width in (700, 701)  # PDFium rounds up
+
+
+@pytest.mark.parametrize(("name", "source"), [("challan.pdf", "text"), ("challan.jpg", "ocr")])
+def test_bangla_pages(name: str, source: str):
+    page = read(Path(__file__).parent / "files" / name)[0]
+    number, total = {"text": ("INV-৬৮১৬৮", "৳ ৮,২০,৭০৪.৪০"), "ocr": ("৪২৬৭৪", "৳ ৬,১৫,৭০৩.১০")}[source]
+    assert page.source == source and number in page.text and total in page.text and "ক্রেতার নাম" in page.text
+
+
+def test_pieces_of_a_word_are_joined_but_columns_are_not():
+    pieces = [(0, 0, 10, 10), (9, 0, 20, 10), (21, -2, 23, 2), (60, 0, 70, 10)]  # two letters, a comma, a column
+    assert _join(pieces) == [(0, -2, 23, 10), (60, 0, 70, 10)]

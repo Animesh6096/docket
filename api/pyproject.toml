@@ -24,6 +24,7 @@ dependencies = [
   "rapidfuzz",
   "anthropic",
   "google-genai>=3.12.0",
+  "tesserocr>=2.13.0",
 ]
 
 [dependency-groups]

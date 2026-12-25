@@ -3,6 +3,7 @@
 import csv
 import io
 import math
+import re
 import statistics
 import zipfile
 from collections.abc import Iterator
@@ -12,19 +13,26 @@ from functools import cache
 from pathlib import Path
 from threading import Lock
 from typing import Literal
+from unicodedata import normalize
 
 import numpy as np
 import pypdfium2 as pdfium
 from PIL import Image, ImageOps
 from python_calamine import CalamineWorkbook
+from tesserocr import PSM, PyTessBaseAPI
 
 from app.config import settings
 
 Kind = Literal["pdf", "image", "sheet", "csv"]
+Box = tuple[float, float, float, float]
+Line = tuple[np.ndarray, str, float]  # corners in pixels, text, score
 Span = tuple[str, float, float, float, float]  # text, x0, y0, x1, y1: 0..1 of the page, or grid cells on a sheet
 
 ROWS_PER_PAGE = 100
 OCR_WIDTH = 1700  # about 200 dpi on A4
+BANGLA = re.compile("[ঁ-ৣ]")
+SHRINK = 0.7  # the Bangla engine reads smaller letters best
+NUMBER = re.compile(r"[A-Za-z\d.,/\-]*\d[A-Za-z\d.,/\-]*")
 MAX_UNZIPPED = 500 * 1024 * 1024
 PDFIUM = Lock()  # PDFium is not thread-safe
 Image.MAX_IMAGE_PIXELS = 100_000_000
@@ -120,7 +128,7 @@ def arrange(spans: list[Span], slope: float = 0) -> tuple[str, list[Span]]:
 
 
 def _clean(text: str) -> str:
-    return " ".join(text.replace("\0", "").split())  # PostgreSQL cannot store NUL
+    return " ".join(normalize("NFC", text).replace("\0", "").split())  # PostgreSQL cannot store NUL
 
 
 def _open_pdf(path: Path) -> pdfium.PdfDocument:
@@ -152,37 +160,111 @@ def _digital_page(path: Path, number: int) -> PageData | None:
             return dx.value / 10_000, dy.value / 10_000
 
         spans = []
-        for left, bottom, right, top in [layer.get_rect(i) for i in range(layer.count_rects())]:
+        for left, bottom, right, top in _join([layer.get_rect(i) for i in range(layer.count_rects())]):
             if text := _clean(layer.get_text_bounded(left, bottom, right, top)):
                 (ax, ay), (bx, by) = corner(left, bottom), corner(right, top)
                 spans.append((text, min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)))
     joined = "".join(s[0] for s in spans)
-    if len(joined) < 20 or joined.count("\ufffd") > len(joined) * 0.05:
-        return None
+    if len(joined) < 20 or joined.count("\ufffd") > len(joined) * 0.05 or joined.count("‡") > len(joined) * 0.01:
+        return None  # ‡ is the most common letter of Bijoy, old Bangla fonts that store Latin signs
+    if len(BANGLA.findall(joined)) > len(joined) * 0.05:
+        return _exact_digits(_scanned_page(path, "pdf", number), spans)
     text, spans = arrange(spans)
     return PageData(number, "text", text, spans)
 
 
+def _exact_digits(seen: PageData, stored: list[Span]) -> PageData:
+    """A PDF keeps the shapes of Bangla words, not their spelling, but its digits are exact. So: words from the picture,
+    digits from the file."""
+    spans = []
+    for text, x0, y0, x1, y1 in seen.spans:
+        inside = [s[0] for s in stored if x0 < (s[1] + s[3]) / 2 < x1 and y0 < (s[2] + s[4]) / 2 < y1]
+        exact = NUMBER.findall(" ".join(inside))
+        if len(exact) == len(NUMBER.findall(text)):
+            text = NUMBER.sub(lambda _, left=exact: left.pop(0), text)
+        spans.append((text, x0, y0, x1, y1))
+    text, spans = arrange(spans)
+    return PageData(seen.number, "text", text, spans)
+
+
+def _join(rects: list[Box]) -> list[Box]:
+    """Join pieces of one word or phrase. Browsers place letters one by one, and a comma apart from its number."""
+    joined: list[Box] = []
+    for left, bottom, right, top in rects:
+        if joined:
+            x0, y0, x1, y1 = joined[-1]
+            height = max(y1 - y0, top - bottom)
+            if min(y1, top) > max(y0, bottom) and -height < left - x1 < 0.4 * height:
+                joined[-1] = min(x0, left), min(y0, bottom), max(x1, right), max(y1, top)
+                continue
+        joined.append((left, bottom, right, top))
+    return joined
+
+
 @cache
-def ocr_engine():
+def ocr_engine(words: bool = True):
+    """Finds the lines of a page and reads them. Without `words` it only finds them."""
     from rapidocr import RapidOCR
 
     threads = max(1, 8 // settings.ocr_workers)
-    return RapidOCR(params={"EngineConfig.onnxruntime.intra_op_num_threads": threads, "Global.log_level": "error"})
+    options = {"text_score": 0, "use_rec": words, "use_cls": words, "log_level": "error"}
+    params = {f"Global.{name}": value for name, value in options.items()}
+    return RapidOCR(params=params | {"EngineConfig.onnxruntime.intra_op_num_threads": threads})
 
 
 def _scanned_page(path: Path, kind: Kind, number: int) -> PageData:
     image = ImageOps.autocontrast(page_image(path, kind, number, OCR_WIDTH), cutoff=1)
-    found = ocr_engine()(np.asarray(image)[:, :, ::-1])
+    pixels = np.asarray(image)[:, :, ::-1]
+    found = ocr_engine()(pixels)
     if found.boxes is None:
         return PageData(number, "ocr", "", [], 0.0)
-    boxes = np.asarray(found.boxes) / [image.width, image.height]
+    lines = list(zip(found.boxes, found.txts, found.scores, strict=True))
+    lines = _bangla(image, pixels, lines) or [line for line in lines if line[2] >= 0.5]
+    if not lines:
+        return PageData(number, "ocr", "", [], 0.0)
+    quads, texts, scores = zip(*lines, strict=True)
+    boxes = np.asarray(quads) / [image.width, image.height]
     low, high = boxes.min(axis=1), boxes.max(axis=1)
-    spans = [(_clean(t), *map(float, a), *map(float, b)) for t, a, b in zip(found.txts, low, high, strict=True)]
+    spans = [(_clean(t), *map(float, a), *map(float, b)) for t, a, b in zip(texts, low, high, strict=True)]
     wide = boxes[(high - low)[:, 0] > 0.1]
     rise = (wide[:, 1] - wide[:, 0])[:, 1] / (wide[:, 1] - wide[:, 0])[:, 0]
     text, spans = arrange(spans, float(np.median(rise)) if len(rise) else 0)
-    return PageData(number, "ocr", text, spans, round(float(np.mean(found.scores)), 3))
+    return PageData(number, "ocr", text, spans, round(float(np.mean(scores)), 3))
+
+
+def _bangla(image: Image.Image, pixels: np.ndarray, lines: list[Line]) -> list[Line]:
+    """The page read by an engine that knows Bangla, or nothing when there is none on it. The main engine takes Bangla
+    digits for Latin ones and is sure of it, so its score means nothing on such a page."""
+    doubtful = [box for box, _, score in lines if score < 0.8][:12]
+    if not doubtful:
+        return []
+    small = image.resize((round(image.width * SHRINK), round(image.height * SHRINK)), Image.Resampling.LANCZOS)
+    with PyTessBaseAPI(path=str(Path(__file__).parent / "tessdata"), lang="ben") as engine:
+
+        def read(box: np.ndarray) -> tuple[str, float]:
+            (x0, y0), (x1, y1) = (box.min(axis=0) - 4) * SHRINK, (box.max(axis=0) + 4) * SHRINK
+            engine.SetImage(small.crop((max(0, x0), max(0, y0), x1, y1)))
+            for mode in (PSM.SINGLE_LINE, PSM.RAW_LINE):  # the first is better but finds nothing in some lines
+                engine.SetPageSegMode(mode)
+                if text := engine.GetUTF8Text().strip():
+                    break
+            return re.sub(r"^ট ?(?=\d)", "৳ ", text), engine.MeanTextConf() / 100  # it does not know the taka sign
+
+        if not any(len(BANGLA.findall(text)) > 3 and score > 0.8 for text, score in map(read, doubtful)):
+            return []
+        latin = {box.tobytes(): (text, score) for box, text, score in lines}
+        result = []
+        for box in ocr_engine(words=False)(pixels).boxes:  # the main engine leaves out lines that it cannot read
+            other, sure = latin.get(box.tobytes(), ("", 0.0))
+            text, score = read(box)
+            latin_line = sure > 0.9 and re.search("[A-Za-z]{3}", other) and len(text) < 1.5 * len(other)
+            if latin_line or not re.search("[ঀ-৿]", text):
+                text, score = other, sure
+            elif prefix := re.search(r"[A-Z]{2,5}(?=[-/])", other):  # as in INV-১২৩: it does not know Latin letters
+                text = re.sub(r"\S+?(?=[-/]\d+$)", prefix[0], text)
+            if text:
+                result.append((box, text, score))
+        return result
 
 
 def _cell(value: object) -> str:
