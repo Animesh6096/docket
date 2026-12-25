@@ -22,7 +22,7 @@ doubtful ones to a person.
 - [Evaluation: accuracy, speed, failures](docs/EVALUATION.md)
 - [Test results](docs/TEST_RESULTS.md)
 - [Use of AI, prompts included](docs/AI_DISCLOSURE.md)
-- [Walkthrough video, 100 seconds, narrated](docs/walkthrough.mp4)
+- [Walkthrough video, under two minutes, narrated](docs/walkthrough.mp4)
 - [The plan it was built from](docs/PLAN.md)
 
 ## Run it

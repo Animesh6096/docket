@@ -49,7 +49,7 @@ Agent skills used as guidance: `ponytail` (smallest complete change), `design-ta
 and five installed from public repositories and pinned in [`skills-lock.json`](../skills-lock.json): `fastapi`,
 `pgvector-semantic-search`, `supabase-postgres-best-practices`, `vercel-react-best-practices`, `web-design-guidelines`.
 
-The voice in the walkthrough video is a computer voice, [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0),
+The voice in the walkthrough video is a computer voice, [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) (Apache 2.0),
 run locally by [`voice.py`](../web/scripts/voice.py).
 
 ## In the evaluation
