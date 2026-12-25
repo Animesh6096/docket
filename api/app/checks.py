@@ -34,7 +34,8 @@ def check(invoice: Invoice, confidence: dict[int, float | None]) -> Iterator[Fin
     evidence = {k: v for k, v in invoice.evidence.items() if k != "line_items"}
     for field in (*REQUIRED, *EXPECTED):
         if getattr(invoice, field) in (None, []) and field not in evidence:
-            yield "missing", "error" if field in REQUIRED else "warning", field, f"{label(field)} was not found."
+            verb = "were" if field == "line_items" else "was"
+            yield "missing", "error" if field in REQUIRED else "warning", field, f"{label(field)} {verb} not found."
     for field, proof in evidence.items():
         if proof.get("corrected"):
             continue

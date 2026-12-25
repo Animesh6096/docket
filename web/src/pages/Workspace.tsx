@@ -1,0 +1,166 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Check, RotateCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "wouter";
+import { client, isWorking, ok, type DocDetail, type HistoryEvent, type Invoice } from "../api";
+import { count, label, money, time } from "../format";
+import { Button, ErrorNote, IssueNote, Loading } from "../ui";
+import { Editor } from "./Editor";
+import { DocTag, PageStrip, progress } from "./Documents";
+import { Viewer, type Spot } from "./Viewer";
+
+const RAIL = 100;
+
+function useInvoices(id: string, working: boolean, limit: number) {
+  return useQuery({
+    queryKey: ["invoices", { document_id: id, limit }],
+    queryFn: () => ok(client.GET("/api/invoices", { params: { query: { document_id: id, limit } } })),
+    placeholderData: (previous) => previous,
+    refetchInterval: working && 2000,
+  });
+}
+
+export function Workspace({ id }: { id: string }) {
+  const [params, setParams] = useSearchParams();
+  const [limit, setLimit] = useState(RAIL);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const cache = useQueryClient();
+  const doc = useQuery({
+    queryKey: ["documents", id],
+    queryFn: () => ok(client.GET("/api/documents/{document_id}", { params: { path: { document_id: id } } })),
+    refetchInterval: ({ state }) => state.data && isWorking(state.data) && 1000,
+  });
+  const working = !!doc.data && isWorking(doc.data);
+  const invoices = useInvoices(id, working, limit);
+  const again = useMutation({
+    mutationFn: () => ok(client.POST("/api/documents/{document_id}/reprocess", { params: { path: { document_id: id } } })),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ["documents"] }),
+  });
+  const status = doc.data?.status;
+  useEffect(() => void cache.invalidateQueries({ queryKey: ["invoices"] }), [status, cache]);
+  useEffect(() => {
+    if (doc.data) document.title = `${doc.data.name} | Docket`;
+  }, [doc.data?.name]);
+
+  if (doc.error) return <ErrorNote error={doc.error} />;
+  if (!doc.data) return <Loading />;
+  const items = invoices.data?.items ?? [];
+  const wanted = params.get("invoice");
+  const invoice = items.find((i) => String(i.id) === wanted) ?? items.find((i) => i.needs_review) ?? items[0];
+  const page = spot?.page ?? (Number(params.get("page")) || invoice?.first_page || 1);
+  const open = (next: Invoice) => {
+    setSpot(null);
+    setParams({ invoice: String(next.id) }, { replace: true });
+  };
+  const following = items.find((i) => i.needs_review && i.id !== invoice?.id);
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Link href="/" aria-label="All documents" className="grid size-11 place-items-center rounded hover:bg-white lg:size-9">
+          <ArrowLeft size={20} aria-hidden />
+        </Link>
+        <h1 className="min-w-0 truncate text-2xl font-semibold">{doc.data.name}</h1>
+        <DocTag doc={doc.data} />
+        <span className="text-muted" aria-live="polite">
+          {progress(doc.data)}
+        </span>
+        {working && <PageStrip doc={doc.data} />}
+        <Button className="ml-auto" onClick={() => again.mutate()} disabled={working || again.isPending}>
+          <RotateCw size={16} aria-hidden />
+          Process again
+        </Button>
+      </div>
+      <div className="mb-4 space-y-2 empty:hidden">
+        <ErrorNote error={again.error ?? invoices.error} />
+        {doc.data.problems.map((issue, n) => (
+          <IssueNote key={n} issue={issue} />
+        ))}
+      </div>
+
+      <div className={`grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] ${items.length > 1 ? "xl:grid-cols-[14rem_minmax(0,1.05fr)_minmax(0,1fr)]" : ""}`}>
+        {items.length > 1 && (
+          <nav aria-label="Invoices in this document" className="lg:col-span-2 xl:sticky xl:top-4 xl:col-span-1">
+            <ol className="flex gap-2 overflow-auto pb-1 xl:max-h-[calc(100dvh-8rem)] xl:flex-col">
+              {items.map((item) => (
+                <li key={item.id} className="shrink-0">
+                  <RailSlip invoice={item} current={item.id === invoice?.id} open={() => open(item)} />
+                </li>
+              ))}
+              {(invoices.data?.total ?? 0) > items.length && (
+                <Button className="shrink-0" onClick={() => setLimit(limit + RAIL)}>
+                  Show more
+                </Button>
+              )}
+            </ol>
+          </nav>
+        )}
+        <div className="order-last lg:sticky lg:top-4 lg:order-none">
+          {doc.data.page_count && (
+            <Viewer doc={doc.data} page={page} spot={spot} go={(n) => setSpot({ page: n, box: null })} />
+          )}
+        </div>
+        <div className="space-y-5">
+          {invoice && <Editor key={invoice.id} invoice={invoice} doc={doc.data} spot={spot} show={setSpot} next={following} open={open} />}
+          <History doc={doc.data} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function RailSlip({ invoice, current, open }: { invoice: Invoice; current: boolean; open: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={open}
+      aria-current={current || undefined}
+      className={`w-52 border-l-4 bg-white px-3 py-2 text-left transition-colors xl:w-full ${invoice.needs_review ? "border-canary" : "border-green"} ${current ? "shadow-paper" : "opacity-80 hover:opacity-100"}`}
+    >
+      <span className="flex items-center justify-between gap-2 font-medium">
+        <span className="truncate">{invoice.invoice_number ?? "No number"}</span>
+        {invoice.needs_review ? <span className="sr-only">Needs review</span> : <Check size={14} className="text-green" aria-label="Checked" />}
+      </span>
+      <span className="block truncate text-sm text-muted">{invoice.supplier_name ?? "No supplier"}</span>
+      <span className="amount block text-sm">{money(invoice.total, invoice.currency)}</span>
+    </button>
+  );
+}
+
+const happened: Record<string, (event: HistoryEvent) => string> = {
+  uploaded: () => "Uploaded",
+  opened: ({ detail }) => `Opened, ${count(Number(detail.pages), "page")}`,
+  split: ({ detail }) => `Split into ${count(Number(detail.sections), "part")}`,
+  finished: ({ detail }) => `Finished with ${count(Number(detail.invoices), "invoice")}`,
+  failed: ({ detail }) => `Failed: ${detail.reason}`,
+  reprocessed: () => "Sent to be processed again",
+  approved: () => "Approved",
+};
+const plain = (value: unknown) => (value == null ? "nothing" : Array.isArray(value) ? count(value.length, "line") : String(value));
+
+function History({ doc }: { doc: DocDetail }) {
+  return (
+    <details className="rounded border border-line bg-white">
+      <summary className="min-h-11 px-4 py-2.5 font-semibold">History</summary>
+      <ol className="space-y-3 border-t border-line p-4">
+        {doc.history.toReversed().map((event, n) => (
+          <li key={n} className="grid grid-cols-[7.5rem_1fr] gap-3">
+            <time dateTime={event.created_at} className="text-sm text-muted">
+              {time(event.created_at)}
+            </time>
+            <div>
+              {event.kind === "corrected"
+                ? Object.entries(event.detail as Record<string, { from: unknown; to: unknown }>).map(([field, { from, to }]) => (
+                    <p key={field}>
+                      {label(field)} changed from <s className="text-muted">{plain(from)}</s> to <b className="font-medium">{plain(to)}</b>
+                    </p>
+                  ))
+                : (happened[event.kind]?.(event) ?? label(event.kind))}
+              {event.actor !== "system" && <span className="text-sm text-muted">{event.actor}</span>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}

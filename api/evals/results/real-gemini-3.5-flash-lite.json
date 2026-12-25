@@ -1,0 +1,117 @@
+{
+ "extractor": "api",
+ "model": "gemini-3.5-flash-lite",
+ "dataset": "real",
+ "documents": 74,
+ "readable": 74,
+ "pages": 74,
+ "invoices": 74,
+ "success_rate": 1.0,
+ "failure_rate": 0.0,
+ "broken_files_refused": [
+  0,
+  0
+ ],
+ "field_accuracy": 0.9942084942084942,
+ "invented": 0,
+ "extra_invoices": 0,
+ "fields": {
+  "invoice_number": {
+   "correct": 73,
+   "wrong": 1,
+   "accuracy": 0.9864864864864865
+  },
+  "invoice_date": {
+   "correct": 74,
+   "accuracy": 1.0
+  },
+  "supplier_name": {
+   "correct": 73,
+   "wrong": 1,
+   "accuracy": 0.9864864864864865
+  },
+  "customer_name": {
+   "correct": 74,
+   "accuracy": 1.0
+  },
+  "subtotal": {
+   "correct": 74,
+   "accuracy": 1.0
+  },
+  "tax": {
+   "correct": 74,
+   "accuracy": 1.0
+  },
+  "total": {
+   "correct": 73,
+   "wrong": 1,
+   "accuracy": 0.9864864864864865
+  },
+  "currency": {
+   "accuracy": 0.0
+  },
+  "line_items": {
+   "correct": 300,
+   "invented": 2,
+   "wrong": 2,
+   "accuracy": 0.9868421052631579
+  }
+ },
+ "planted_faults_caught": [
+  0,
+  0
+ ],
+ "false_alarms": [
+  0,
+  0
+ ],
+ "false_alarm_codes": {},
+ "seconds": {
+  "wall": 281.76904379198095,
+  "median": 13.628088416502578,
+  "p95": 24.652725207968615,
+  "read_per_page": 9.155222881164534
+ },
+ "tokens": {
+  "input_tokens": 113368,
+  "output_tokens": 44944
+ },
+ "errors": {},
+ "misses": [
+  [
+   "test-10.jpg",
+   "line_items",
+   "wrong",
+   "PlayStation 5 Console Disc Version PREORDER\"00OO",
+   ""
+  ],
+  [
+   "test-13.jpg",
+   "total",
+   "wrong",
+   "1579929.37",
+   "157929.37"
+  ],
+  [
+   "test-22.jpg",
+   "supplier_name",
+   "wrong",
+   "907-77-8965",
+   "George, Casey and Harris"
+  ],
+  [
+   "validation-37.jpg",
+   "invoice_number",
+   "wrong",
+   "77833987",
+   "7833987"
+  ],
+  [
+   "validation-47.jpg",
+   "line_items",
+   "wrong",
+   "YILONG 5'x7.5' Handknotted Silk Carpet Whirlwind Home Decor Classic Rug 0807",
+   ""
+  ]
+ ]
+}

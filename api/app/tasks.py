@@ -21,7 +21,7 @@ from app.db import engine
 from app.extract import extract, settle, split
 from app.llm import explain
 from app.models import Document, Event, Invoice, Issue, Page, Section, Status, now
-from app.readers import PageData, Unreadable, count_pages, page_image, read_pages
+from app.readers import PageData, Unreadable, count_pages, ocr_engine, page_image, read_pages
 
 log = logging.getLogger("docintel")
 CHUNK = 10
@@ -267,6 +267,7 @@ async def rescue_stalled_jobs(context: procrastinate.JobContext, timestamp: int)
 
 
 async def work() -> None:
+    ocr_engine(), search.embedder()  # load once here, not once per thread
     loop = asyncio.get_running_loop()
     loop.set_default_executor(ThreadPoolExecutor(settings.ocr_workers + settings.ai_workers + 4))
     async with queue.open_async():

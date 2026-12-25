@@ -42,14 +42,14 @@ class Filters(BaseModel):
 
 
 @cache
-def _model():
+def embedder():
     from fastembed import TextEmbedding
 
     return TextEmbedding("jinaai/jina-embeddings-v2-small-en")
 
 
 def embed(texts: list[str]) -> list[list[float]]:
-    return [vector.tolist() for vector in _model().embed([t or " " for t in texts], batch_size=4)]
+    return [vector.tolist() for vector in embedder().embed([t or " " for t in texts], batch_size=4)]
 
 
 class Hit(BaseModel):
@@ -97,7 +97,10 @@ def search(session: Session, query: str, filters: Filters, limit: int) -> list[H
         )
         SELECT r.document_id, d.name AS document_name, r.number AS page, i.id AS invoice_id, i.invoice_number,
                i.supplier_name, i.invoice_date, i.total, i.currency,
-               ts_headline('simple', p.text, words, 'StartSel=⟦, StopSel=⟧, MaxWords=24, MinWords=12') AS snippet
+               CASE WHEN p.search @@ words
+                   THEN ts_headline('simple', p.text, words, 'StartSel=⟦, StopSel=⟧, MaxWords=24, MinWords=12')
+                   ELSE left(coalesce(goods, p.text), 200)
+               END AS snippet
         FROM ranked r CROSS JOIN query
         JOIN pages p USING (document_id, number)
         JOIN documents d ON d.id = r.document_id
@@ -109,6 +112,10 @@ def search(session: Session, query: str, filters: Filters, limit: int) -> list[H
             ) @@ words DESC, i.id
             LIMIT 1
         ) i ON true
+        LEFT JOIN LATERAL (
+            SELECT string_agg(DISTINCT line ->> 'description', ', ') AS goods
+            FROM jsonb_array_elements(i.line_items) line
+        ) lines ON true
         ORDER BY r.score DESC
         """),
         params=filters.params() | {"query": query, "vector": str(embed([query])[0]), "near": near, "limit": limit},

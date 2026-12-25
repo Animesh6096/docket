@@ -1,0 +1,127 @@
+"""The REST API: sessions, uploads, corrections and what it refuses."""
+
+import re
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlmodel import Session
+
+from app.config import settings
+from app.main import app
+from tests.conftest import drain, invoices, process, upload
+
+PRIVATE = [
+    (
+        method.upper(),
+        re.sub(r"\{(\w+)\}", lambda m: "1" if m[1] in ("number", "invoice_id") else str(uuid.uuid4()), path),
+    )
+    for path, methods in app.openapi()["paths"].items()
+    for method in methods
+    if path not in ("/api/login", "/api/logout", "/api/health")
+]
+
+
+@pytest.mark.parametrize(("method", "path"), PRIVATE)
+def test_everything_but_the_door_needs_a_session(visitor: TestClient, method: str, path: str):
+    assert visitor.request(method, path).status_code == 401
+
+
+def test_wrong_passwords_are_slowed_down(visitor: TestClient):
+    body = {"email": settings.admin_email, "password": "wrong"}
+    assert {visitor.post("/api/login", json=body).status_code for _ in range(10)} == {401}
+    right = body | {"password": settings.admin_password}
+    assert visitor.post("/api/login", json=right).status_code == 429
+
+
+def test_signing_out_and_forged_cookies(client: TestClient):
+    assert client.get("/api/me").json()["extractor"] == "built-in rules"
+    client.post("/api/logout")
+    assert client.get("/api/me").status_code == 401
+    assert client.get("/api/me", headers={"Cookie": "session=eyJlbWFpbCI6ImEifQ==.x.y"}).status_code == 401
+
+
+def test_security_headers_and_cookie_flags(visitor: TestClient):
+    body = {"email": settings.admin_email, "password": settings.admin_password}
+    response = visitor.post("/api/login", json=body)
+    assert "default-src 'self'" in response.headers["content-security-policy"]
+    assert "httponly" in response.headers["set-cookie"].lower() and "samesite=lax" in response.headers["set-cookie"]
+
+
+def test_each_file_is_judged_on_its_own(client: TestClient, session: Session, pdf, tmp_path):
+    (tmp_path / "bad.exe").write_bytes(b"MZ")
+    good = pdf()
+    first, bad = upload(client, good, tmp_path / "bad.exe")
+    assert first["document"]["status"] == "queued" and "Unsupported" in bad["error"]
+    (again,) = upload(client, good)
+    assert again["already_known"] and again["document"]["id"] == first["document"]["id"]
+    assert session.exec(text("SELECT count(*) FROM procrastinate_jobs")).scalar() == 1  # and it is not run twice
+
+
+def test_a_file_name_cannot_leave_the_folder(client: TestClient, pdf):
+    files = [("files", ("../../etc/passwd.pdf", pdf().read_bytes()))]
+    document = client.post("/api/documents", files=files).json()[0]["document"]
+    assert document["name"] == "passwd.pdf"
+    assert {p.name for p in settings.data_dir.iterdir()} <= {"files", "invoice.pdf"}
+
+
+def test_a_file_that_is_too_large_is_refused(client: TestClient, pdf, monkeypatch):
+    monkeypatch.setattr(settings, "max_file_mb", 0)
+    assert "larger than" in upload(client, pdf())[0]["error"]
+
+
+def test_correcting_a_value_reruns_the_checks_and_is_recorded(client: TestClient, pdf):
+    (document,) = process(client, pdf(total=1))
+    (invoice,) = invoices(client, document)
+    assert invoice["needs_review"] and "total_mismatch" in [i["code"] for i in invoice["issues"]]
+    total = f"{float(invoice['subtotal']) + float(invoice['tax']):.2f}"
+    fixed = client.patch(f"/api/invoices/{invoice['id']}", json={"total": total}).json()
+    assert fixed["total"] == total and not fixed["needs_review"] and fixed["issues"] == []
+    event = client.get(f"/api/documents/{document['id']}").json()["history"][-1]
+    assert event["kind"] == "corrected" and event["actor"] == settings.admin_email
+    assert event["detail"] == {"total": {"from": invoice["total"], "to": total}}
+
+
+def test_approving_keeps_the_issues_but_ends_the_review(client: TestClient, pdf):
+    (document,) = process(client, pdf(total=1))
+    (invoice,) = invoices(client, document)
+    approved = client.patch(f"/api/invoices/{invoice['id']}", json={"approved": True}).json()
+    assert approved["reviewed_at"] and not approved["needs_review"] and approved["issues"]
+    answer = client.post(f"/api/documents/{document['id']}/reprocess")
+    assert answer.status_code == 409 and "lose their work" in answer.json()["detail"]
+
+
+@pytest.mark.parametrize("body", [{"total": "12,50"}, {"currency": "euro"}, {"invoice_date": "31/12/2024"}])
+def test_values_that_make_no_sense_are_refused(client: TestClient, pdf, body: dict):
+    (document,) = process(client, pdf())
+    (invoice,) = invoices(client, document)
+    assert client.patch(f"/api/invoices/{invoice['id']}", json=body).status_code == 422
+
+
+def test_filters(client: TestClient, pdf):
+    process(client, pdf("a.pdf", supplier_name="100% Paper"), pdf("b.pdf", seed=2, supplier_name="Bolt"))
+
+    def total(**params) -> int:
+        return client.get("/api/invoices", params=params).json()["total"]
+
+    assert total() == 2 and total(supplier="bolt") == 1 and total(supplier="100%") == 1
+    assert total(supplier="%") == 1  # a wildcard typed by a person is just a character
+    assert total(min_total=10**9) == 0 and total(currency="gbp") == 2 and total(date_from="2030-01-01") == 0
+
+
+def test_page_text_and_image(client: TestClient, pdf):
+    (document,) = process(client, pdf())
+    path = f"/api/documents/{document['id']}/pages"
+    assert client.get(f"{path}/1").json()["source"] == "text"
+    assert client.get(f"{path}/1/image").headers["content-type"] == "image/webp"
+    assert client.get(f"{path}/2").status_code == client.get(f"{path}/2/image").status_code == 404
+
+
+def test_a_document_cannot_be_reprocessed_or_compared_while_it_runs(client: TestClient, pdf):
+    (item,) = upload(client, pdf())
+    key = item["document"]["id"]
+    assert client.post(f"/api/documents/{key}/reprocess").status_code == 409
+    assert client.get("/api/compare", params={"left": key, "right": key}).status_code == 409
+    drain()
+    assert client.get(f"/api/documents/{key}").json()["status"] == "done"

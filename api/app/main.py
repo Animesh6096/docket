@@ -119,7 +119,8 @@ def _accept(file: UploadFile, session: Session, email: str) -> Upload:
             target.write(block)
     Path(target.name).replace(folder / digest.hexdigest())
     values = {"id": uuid.uuid4(), "name": name, "kind": kind, "sha256": digest.hexdigest(), "size": file.size or 0}
-    added = session.exec(insert(Document).values(**values).on_conflict_do_nothing(index_elements=["sha256"])).rowcount
+    new = insert(Document).values(**values).on_conflict_do_nothing(index_elements=["sha256"]).returning(Document.id)
+    added = session.exec(new).first()
     document = session.exec(select(Document).where(Document.sha256 == digest.hexdigest())).one()
     if added:
         session.add(Event(document_id=document.id, kind="uploaded", actor=email))
@@ -163,7 +164,7 @@ def _with_progress(session: Session, documents: Sequence[Document]) -> list[Docu
     }
     problems = count(Issue, col(Issue.invoice_id).is_(None))
     return [
-        DocumentOut(**d.model_dump(), **{k: v.get(d.id, 0) for k, v in counts.items() if k != "issues"},
+        DocumentOut(**d.model_dump(warnings=False), **{k: v.get(d.id, 0) for k, v in counts.items() if k != "issues"},
                     issues=counts["issues"].get(d.id, 0) + problems.get(d.id, 0))
         for d in documents
     ]  # fmt: skip
@@ -245,7 +246,7 @@ def list_invoices(
     session: SessionDep,
     filters: Annotated[finder.Filters, Depends()],
     document_id: uuid.UUID | None = None,
-    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> InvoiceList:
     i = aliased(Invoice, name="i")

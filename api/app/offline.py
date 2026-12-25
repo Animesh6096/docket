@@ -62,7 +62,7 @@ def _lines(page: PageData, rows: list[list[Span]]) -> list[Line]:
 
 
 def _is_name(text: str) -> bool:
-    return len(text) > 2 and not any(re.match(label, text, re.I) for label in LABELS.values())
+    return len(text) > 2 and not re.search(r"\d", text) and not any(re.match(v, text, re.I) for v in LABELS.values())
 
 
 def _read(page: PageData) -> Draft:

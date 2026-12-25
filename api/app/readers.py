@@ -164,7 +164,7 @@ def _digital_page(path: Path, number: int) -> PageData | None:
 
 
 @cache
-def _ocr_engine():
+def ocr_engine():
     from rapidocr import RapidOCR
 
     threads = max(1, 8 // settings.ocr_workers)
@@ -173,7 +173,7 @@ def _ocr_engine():
 
 def _scanned_page(path: Path, kind: Kind, number: int) -> PageData:
     image = ImageOps.autocontrast(page_image(path, kind, number, OCR_WIDTH), cutoff=1)
-    found = _ocr_engine()(np.asarray(image)[:, :, ::-1])
+    found = ocr_engine()(np.asarray(image)[:, :, ::-1])
     if found.boxes is None:
         return PageData(number, "ocr", "", [], 0.0)
     boxes = np.asarray(found.boxes) / [image.width, image.height]
