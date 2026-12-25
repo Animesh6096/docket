@@ -6,13 +6,17 @@ from datetime import date
 from decimal import Decimal
 from functools import cache
 from typing import Any
+from unicodedata import normalize
 
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlmodel import Session
 
+from app.values import DIGITS
+
 NEAR = 0.27  # cosine distance beyond which a page is not about the query, set by running evals/find.py
-CODE = re.compile(r"\S*\d\S*")  # a lone invoice number has no meaning to compare, only characters
+EXACT = re.compile(r"\S*\d\S*|.*[ঁ-ৣ].*")  # an invoice number has no meaning to compare, and the model knows no Bangla
+OTHER_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯0123456789", "0123456789০১২৩৪৫৬৭৮৯")  # so that 681 also finds ৬৮১
 FILTERS = """
     (CAST(:supplier AS text) IS NULL OR i.supplier_name ILIKE '%' || :supplier || '%')
     AND (CAST(:number AS text) IS NULL OR i.invoice_number ILIKE '%' || :number || '%')
@@ -38,7 +42,7 @@ class Filters(BaseModel):
 
     def params(self) -> dict[str, Any]:
         escaped = {k: re.sub(r"([\\%_])", r"\\\1", v) for k, v in self if isinstance(v, str)}
-        return dict(self) | escaped
+        return dict(self) | escaped | {"number": (escaped.get("number") or "").translate(DIGITS) or None}
 
 
 @cache
@@ -70,11 +74,14 @@ def search(session: Session, query: str, filters: Filters, limit: int) -> list[H
     scoped = any(value is not None for _, value in filters)
     scope = f"AND EXISTS (SELECT FROM invoices i WHERE {COVERS} AND {FILTERS})" if scoped else ""
     session.exec(text("SET LOCAL hnsw.iterative_scan = strict_order"))
-    near = 0 if CODE.fullmatch(query.strip()) else NEAR
+    query = normalize("NFC", query.strip())
+    near = 0 if EXACT.fullmatch(query) else NEAR
+    params = {"query": query, "other": query.translate(OTHER_DIGITS), "vector": str(embed([query])[0]), "near": near}
     rows = session.exec(
         text(f"""
         WITH query AS (
-            SELECT websearch_to_tsquery('simple', :query) AS words, CAST(:vector AS halfvec(512)) AS meaning
+            SELECT websearch_to_tsquery('simple', :query) || websearch_to_tsquery('simple', :other) AS words,
+                   CAST(:vector AS halfvec(512)) AS meaning
         ),
         by_word AS (
             SELECT p.document_id, p.number, row_number() OVER (ORDER BY ts_rank_cd(p.search, words) DESC) AS place
@@ -118,6 +125,6 @@ def search(session: Session, query: str, filters: Filters, limit: int) -> list[H
         ) lines ON true
         ORDER BY r.score DESC
         """),
-        params=filters.params() | {"query": query, "vector": str(embed([query])[0]), "near": near, "limit": limit},
+        params=filters.params() | params | {"limit": limit},
     )
     return [Hit.model_validate(row, from_attributes=True) for row in rows]

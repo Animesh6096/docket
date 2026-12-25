@@ -129,6 +129,21 @@ def test_a_document_without_invoices_says_so(client, tmp_path: Path):
     assert document["status"] == "done" and document["problems"][0]["code"] == "no_invoice"
 
 
+def test_bangladeshi_files_from_upload_to_search_and_cross_check(client, session: Session, tmp_path: Path):
+    challan, ledger = Path(__file__).parent / "files" / "challan.pdf", tmp_path / "ledger.csv"
+    ledger.write_text('চালান নং,তারিখ,সরবরাহকারী,ক্রেতা,সর্বমোট (টাকা)\nINV-68168,০৬/০৭/২০২৪,সোনালী স্টেশনারি,,"৮,২০,৭০৪.৪০"\n')
+    left, right = process(client, challan, ledger)
+    for document in (left, right):
+        (invoice,) = invoices(client, document)
+        assert (invoice["invoice_number"], invoice["total"], invoice["currency"]) == ("INV-68168", "820704.40", "BDT")
+        assert invoice["invoice_date"] == "2024-07-06" and invoice["supplier_name"] == "সোনালী স্টেশনারি"
+    (pair,) = client.get("/api/compare", params={"left": left["id"], "right": right["id"]}).json()
+    assert pair["result"] == "match"
+    for query in ("সোনালী", "68168", "৬৮১৬৮"):
+        assert left["id"] in {str(hit.document_id) for hit in search(session, query, Filters(), 5)}, query
+    assert search(session, "আবহাওয়ার খবর", Filters(), 5) == []
+
+
 def test_search_by_word_meaning_and_filter(client, session: Session, samples: Path):
     process(client, samples / "digital-01.pdf", samples / "digital-02.pdf")
     truth = json.loads((samples / "labels.json").read_text())["digital-01.pdf"]["invoices"][0]
