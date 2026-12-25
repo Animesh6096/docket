@@ -1,0 +1,999 @@
+{
+ "extractor": "rules",
+ "model": null,
+ "dataset": "synthetic",
+ "documents": 54,
+ "readable": 48,
+ "pages": 83,
+ "invoices": 135,
+ "success_rate": 1.0,
+ "failure_rate": 0.0,
+ "broken_files_refused": [
+  6,
+  6
+ ],
+ "field_accuracy": 0.9009259259259259,
+ "invented": 0,
+ "extra_invoices": 0,
+ "fields": {
+  "invoice_number": {
+   "correct": 132,
+   "missing": 3,
+   "accuracy": 0.9777777777777777
+  },
+  "invoice_date": {
+   "correct": 127,
+   "wrong": 6,
+   "missing": 2,
+   "accuracy": 0.9407407407407408
+  },
+  "supplier_name": {
+   "correct": 134,
+   "missing": 1,
+   "accuracy": 0.9925925925925926
+  },
+  "customer_name": {
+   "wrong": 53,
+   "missing": 3,
+   "correct": 79,
+   "accuracy": 0.5851851851851851
+  },
+  "subtotal": {
+   "correct": 127,
+   "missing": 3,
+   "wrong": 5,
+   "accuracy": 0.9407407407407408
+  },
+  "tax": {
+   "correct": 129,
+   "wrong": 5,
+   "missing": 1,
+   "accuracy": 0.9555555555555556
+  },
+  "total": {
+   "correct": 128,
+   "wrong": 6,
+   "missing": 1,
+   "accuracy": 0.9481481481481482
+  },
+  "currency": {
+   "missing": 18,
+   "correct": 117,
+   "accuracy": 0.8666666666666667
+  },
+  "line_items": {
+   "correct": 708,
+   "invented": 20,
+   "wrong": 23,
+   "accuracy": 0.9427430093209055
+  }
+ },
+ "planted_faults_caught": [
+  6,
+  6
+ ],
+ "false_alarms": [
+  50,
+  128
+ ],
+ "seconds": {
+  "wall": 30.213584041048307,
+  "median": 0.06928949998109601,
+  "p95": 8.61228816601215,
+  "read_per_page": 1.2782452690719448
+ },
+ "tokens": {},
+ "errors": {},
+ "misses": [
+  [
+   "digital-00.pdf",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "INV-14914"
+  ],
+  [
+   "digital-00.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "digital-01.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "INV-84115"
+  ],
+  [
+   "digital-02.pdf",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "F-84868"
+  ],
+  [
+   "digital-03.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "INV-91134"
+  ],
+  [
+   "digital-03.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "digital-04.pdf",
+   "customer_name",
+   "wrong",
+   "Riverside School Trust",
+   "F-19594"
+  ],
+  [
+   "digital-05.pdf",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "F-50580"
+  ],
+  [
+   "digital-06.pdf",
+   "customer_name",
+   "wrong",
+   "Fairview Clinic",
+   "F-46416"
+  ],
+  [
+   "digital-06.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "digital-07.pdf",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "INV-96313"
+  ],
+  [
+   "digital-08.pdf",
+   "customer_name",
+   "wrong",
+   "Riverside School Trust",
+   "INV-18827"
+  ],
+  [
+   "digital-09.pdf",
+   "invoice_date",
+   "wrong",
+   "2024-06-03",
+   "2024-03-06"
+  ],
+  [
+   "digital-09.pdf",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "INV-84289"
+  ],
+  [
+   "digital-09.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "digital-10.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "SI-21257"
+  ],
+  [
+   "digital-11.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "F-81194"
+  ],
+  [
+   "digital-12.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "SI-71897"
+  ],
+  [
+   "digital-12.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "digital-13.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "F-89988"
+  ],
+  [
+   "digital-14.pdf",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "SI-21370"
+  ],
+  [
+   "long-0.pdf",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "INV-54918"
+  ],
+  [
+   "long-1.pdf",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "F-51366"
+  ],
+  [
+   "long-2.pdf",
+   "customer_name",
+   "wrong",
+   "Acorn Dental Group",
+   "SI-50461"
+  ],
+  [
+   "long-2.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "bundle-0.pdf",
+   "customer_name",
+   "wrong",
+   "Riverside School Trust",
+   "SI-59004"
+  ],
+  [
+   "bundle-0.pdf",
+   "invoice_date",
+   "wrong",
+   "2024-01-07",
+   "2024-07-01"
+  ],
+  [
+   "bundle-0.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "SI-97130"
+  ],
+  [
+   "bundle-0.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "bundle-0.pdf",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "SI-61014"
+  ],
+  [
+   "bundle-0.pdf",
+   "customer_name",
+   "wrong",
+   "Acorn Dental Group",
+   "F-95604"
+  ],
+  [
+   "bundle-0.pdf",
+   "customer_name",
+   "wrong",
+   "Riverside School Trust",
+   "INV-58003"
+  ],
+  [
+   "bundle-0.pdf",
+   "customer_name",
+   "wrong",
+   "Fairview Clinic",
+   "SI-11506"
+  ],
+  [
+   "bundle-0.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "bundle-0.pdf",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "INV-94714"
+  ],
+  [
+   "bundle-0.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "F-22884"
+  ],
+  [
+   "bundle-1.pdf",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "INV-47792"
+  ],
+  [
+   "bundle-1.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "F-20601"
+  ],
+  [
+   "bundle-1.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "bundle-1.pdf",
+   "customer_name",
+   "wrong",
+   "Fairview Clinic",
+   "F-40615"
+  ],
+  [
+   "bundle-1.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "F-34091"
+  ],
+  [
+   "bundle-1.pdf",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "F-10865"
+  ],
+  [
+   "bundle-1.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "SI-81933"
+  ],
+  [
+   "bundle-1.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "F-34564"
+  ],
+  [
+   "bundle-1.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "bundle-1.pdf",
+   "customer_name",
+   "wrong",
+   "Acorn Dental Group",
+   "SI-77792"
+  ],
+  [
+   "scan-clean-00.jpg",
+   "invoice_date",
+   "wrong",
+   "2024-02-04",
+   "2024-04-02"
+  ],
+  [
+   "scan-clean-00.jpg",
+   "customer_name",
+   "wrong",
+   "Fairview Clinic",
+   "INV-22331"
+  ],
+  [
+   "scan-clean-00.jpg",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "scan-clean-01.png",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "F-27157"
+  ],
+  [
+   "scan-clean-02.tiff",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "SI-83987"
+  ],
+  [
+   "scan-clean-02.tiff",
+   "subtotal",
+   "missing",
+   "29271.97",
+   "None"
+  ],
+  [
+   "scan-clean-03.pdf",
+   "customer_name",
+   "wrong",
+   "Acorn Dental Group",
+   "SI-77283"
+  ],
+  [
+   "scan-clean-03.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "scan-clean-04.jpg",
+   "customer_name",
+   "wrong",
+   "Riverside School Trust",
+   "F-35572"
+  ],
+  [
+   "scan-clean-05.png",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "F-69162"
+  ],
+  [
+   "scan-clean-06.tiff",
+   "invoice_date",
+   "wrong",
+   "2025-06-09",
+   "2025-09-06"
+  ],
+  [
+   "scan-clean-06.tiff",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "INV-30102"
+  ],
+  [
+   "scan-clean-06.tiff",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "invoice_number",
+   "missing",
+   "INV-93861",
+   "None"
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "customer_name",
+   "wrong",
+   "Fairview Clinic",
+   "INV.93861"
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "subtotal",
+   "wrong",
+   "24260.25",
+   "2426025"
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "tax",
+   "wrong",
+   "4609.45",
+   "460945"
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "total",
+   "wrong",
+   "28869.70",
+   "2886970"
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "line_items",
+   "wrong",
+   "Steel bracket M8",
+   ""
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "line_items",
+   "wrong",
+   "USB-C hub 7 port",
+   ""
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "line_items",
+   "wrong",
+   "Frozen berries 5kg",
+   ""
+  ],
+  [
+   "scan-harsh-07.pdf",
+   "line_items",
+   "wrong",
+   "Contract review",
+   ""
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "invoice_number",
+   "missing",
+   "INV-78374",
+   "None"
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "customer_name",
+   "wrong",
+   "Riverside School Trust",
+   "INV=78374"
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "subtotal",
+   "wrong",
+   "24990.70",
+   "2499070"
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "tax",
+   "wrong",
+   "4998.14",
+   "499814"
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "total",
+   "wrong",
+   "29988.84",
+   "29.98884"
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "line_items",
+   "wrong",
+   "A4 copy paper 80gsm",
+   ""
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "line_items",
+   "wrong",
+   "Safety gloves size L",
+   ""
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "line_items",
+   "wrong",
+   "Ergonomic desk chair",
+   ""
+  ],
+  [
+   "scan-harsh-08.jpg",
+   "line_items",
+   "wrong",
+   "Frozen berries 5kg",
+   ""
+  ],
+  [
+   "scan-harsh-09.png",
+   "customer_name",
+   "missing",
+   "Acorn Dental Group",
+   "None"
+  ],
+  [
+   "scan-harsh-09.png",
+   "subtotal",
+   "wrong",
+   "36335.50",
+   "3633550"
+  ],
+  [
+   "scan-harsh-09.png",
+   "tax",
+   "wrong",
+   "2906.84",
+   "290684"
+  ],
+  [
+   "scan-harsh-09.png",
+   "total",
+   "wrong",
+   "39242.34",
+   "3924234"
+  ],
+  [
+   "scan-harsh-09.png",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "scan-harsh-09.png",
+   "line_items",
+   "wrong",
+   "LED panel light",
+   ""
+  ],
+  [
+   "scan-harsh-09.png",
+   "line_items",
+   "wrong",
+   "Safety gloves size L",
+   ""
+  ],
+  [
+   "scan-harsh-09.png",
+   "line_items",
+   "wrong",
+   "Frozen berries 5kg",
+   ""
+  ],
+  [
+   "scan-harsh-09.png",
+   "line_items",
+   "wrong",
+   "Cordless drill 18V",
+   ""
+  ],
+  [
+   "scan-harsh-09.png",
+   "line_items",
+   "wrong",
+   "LED panel light",
+   ""
+  ],
+  [
+   "scan-harsh-10.tiff",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "INV-58649"
+  ],
+  [
+   "scan-harsh-10.tiff",
+   "subtotal",
+   "wrong",
+   "10064.64",
+   "1006464"
+  ],
+  [
+   "scan-harsh-10.tiff",
+   "tax",
+   "wrong",
+   "1912.28",
+   "191228"
+  ],
+  [
+   "scan-harsh-10.tiff",
+   "total",
+   "wrong",
+   "11976.92",
+   "1197692"
+  ],
+  [
+   "scan-harsh-10.tiff",
+   "line_items",
+   "wrong",
+   "Coffee beans 1kg",
+   ""
+  ],
+  [
+   "scan-harsh-10.tiff",
+   "line_items",
+   "wrong",
+   "USB-C hub 7 port",
+   ""
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "invoice_date",
+   "missing",
+   "2024-01-22",
+   "None"
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "customer_name",
+   "wrong",
+   "Acorn Dental Group",
+   "F-27612"
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "subtotal",
+   "wrong",
+   "45955.45",
+   "4595545"
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "tax",
+   "wrong",
+   "9191.09",
+   "919109"
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "total",
+   "wrong",
+   "55146.54",
+   "5514654"
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "line_items",
+   "wrong",
+   "A4 copy paper 80gsm",
+   ""
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "line_items",
+   "wrong",
+   "Contract review",
+   ""
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "line_items",
+   "wrong",
+   "Frozen berries 5kg",
+   ""
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "line_items",
+   "wrong",
+   "Safety gloves size L",
+   ""
+  ],
+  [
+   "scan-harsh-11.pdf",
+   "line_items",
+   "wrong",
+   "Coffee beans 1kg",
+   ""
+  ],
+  [
+   "scan-harsh-12.jpg",
+   "invoice_date",
+   "wrong",
+   "2025-09-05",
+   "2025-05-09"
+  ],
+  [
+   "scan-harsh-12.jpg",
+   "customer_name",
+   "missing",
+   "Fairview Clinic",
+   "None"
+  ],
+  [
+   "scan-harsh-12.jpg",
+   "subtotal",
+   "missing",
+   "1854.38",
+   "None"
+  ],
+  [
+   "scan-harsh-12.jpg",
+   "total",
+   "wrong",
+   "2002.73",
+   "200273"
+  ],
+  [
+   "scan-harsh-12.jpg",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "scan-harsh-12.jpg",
+   "line_items",
+   "wrong",
+   "Cordless drill 18V",
+   ""
+  ],
+  [
+   "scan-harsh-12.jpg",
+   "line_items",
+   "wrong",
+   "USB-C hub 7 port",
+   ""
+  ],
+  [
+   "scan-harsh-13.png",
+   "invoice_number",
+   "missing",
+   "INV-45784",
+   "None"
+  ],
+  [
+   "scan-harsh-13.png",
+   "invoice_date",
+   "missing",
+   "2024-05-06",
+   "None"
+  ],
+  [
+   "scan-harsh-13.png",
+   "supplier_name",
+   "missing",
+   "Tidemark Logistics",
+   "None"
+  ],
+  [
+   "scan-harsh-13.png",
+   "customer_name",
+   "missing",
+   "Cobalt Studios",
+   "None"
+  ],
+  [
+   "scan-harsh-13.png",
+   "subtotal",
+   "missing",
+   "1652.56",
+   "None"
+  ],
+  [
+   "scan-harsh-13.png",
+   "tax",
+   "missing",
+   "313.99",
+   "None"
+  ],
+  [
+   "scan-harsh-13.png",
+   "total",
+   "missing",
+   "1966.55",
+   "None"
+  ],
+  [
+   "scan-harsh-13.png",
+   "currency",
+   "missing",
+   "EUR",
+   "None"
+  ],
+  [
+   "scan-harsh-13.png",
+   "line_items",
+   "wrong",
+   "Contract review",
+   ""
+  ],
+  [
+   "scan-many.tiff",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "F-61984"
+  ],
+  [
+   "scan-many.tiff",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "scan-many.tiff",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "INV-53919"
+  ],
+  [
+   "scan-many.tiff",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "INV-79572"
+  ],
+  [
+   "fault-total_mismatch.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "F-82892"
+  ],
+  [
+   "fault-line_math.pdf",
+   "customer_name",
+   "wrong",
+   "Cobalt Studios",
+   "INV-37441"
+  ],
+  [
+   "fault-missing_number.pdf",
+   "customer_name",
+   "wrong",
+   "Delmar Construction",
+   "03 July 2024"
+  ],
+  [
+   "fault-missing_date.pdf",
+   "customer_name",
+   "wrong",
+   "Riverside School Trust",
+   "F-23220"
+  ],
+  [
+   "fault-missing_customer.pdf",
+   "invoice_date",
+   "wrong",
+   "2025-04-02",
+   "2025-02-04"
+  ],
+  [
+   "fault-missing_customer.pdf",
+   "currency",
+   "missing",
+   "USD",
+   "None"
+  ],
+  [
+   "fault-missing_tax.pdf",
+   "customer_name",
+   "wrong",
+   "Lumen Hotels Inc",
+   "F-40253"
+  ]
+ ]
+}

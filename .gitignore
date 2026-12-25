@@ -1,0 +1,13 @@
+.env
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+web/dist/
+data/
+.claude/
+.playwright-mcp/
+test-results/
+.DS_Store
+api/evals/data/

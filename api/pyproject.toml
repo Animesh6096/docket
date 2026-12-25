@@ -1,0 +1,40 @@
+[project]
+name = "docintel"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "python-multipart",
+  "itsdangerous",
+  "pydantic-settings",
+  "pwdlib[argon2]",
+  "sqlmodel",
+  "alembic",
+  "psycopg[binary,pool]",
+  "pgvector",
+  "procrastinate",
+  "pypdfium2",
+  "pillow",
+  "rapidocr",
+  "onnxruntime",
+  "opencv-python-headless",
+  "fastembed",
+  "python-calamine",
+  "rapidfuzz",
+  "anthropic",
+  "google-genai>=3.12.0",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "ruff", "reportlab", "openpyxl", "xlwt"]
+
+[tool.ruff]
+line-length = 120
+lint.select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.fastapi]
+entrypoint = "app.main:app"

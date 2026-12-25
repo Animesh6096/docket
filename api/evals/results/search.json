@@ -1,0 +1,73 @@
+{
+ "precision": 0.7608695652173914,
+ "chance": 0.395,
+ "queries": [
+  {
+   "query": "frozen fruit",
+   "hits": 5,
+   "right": 5,
+   "chance": 0.37
+  },
+  {
+   "query": "desk seating furniture",
+   "hits": 5,
+   "right": 5,
+   "chance": 0.34
+  },
+  {
+   "query": "network cabling",
+   "hits": 5,
+   "right": 5,
+   "chance": 0.42
+  },
+  {
+   "query": "lighting",
+   "hits": 5,
+   "right": 5,
+   "chance": 0.43
+  },
+  {
+   "query": "legal agreement check",
+   "hits": 5,
+   "right": 1,
+   "chance": 0.46
+  },
+  {
+   "query": "caffeine drink ingredients",
+   "hits": 1,
+   "right": 1,
+   "chance": 0.37
+  },
+  {
+   "query": "power tools",
+   "hits": 5,
+   "right": 4,
+   "chance": 0.37
+  },
+  {
+   "query": "hand protection",
+   "hits": 5,
+   "right": 5,
+   "chance": 0.35
+  },
+  {
+   "query": "freight and shipping",
+   "hits": 5,
+   "right": 1,
+   "chance": 0.41
+  },
+  {
+   "query": "printer sheets",
+   "hits": 5,
+   "right": 3,
+   "chance": 0.43
+  }
+ ],
+ "off_topic_hits": {
+  "quantum physics lecture": 0,
+  "weather in Paris": 0,
+  "pizza recipe": 0,
+  "football scores": 1,
+  "history of Rome": 0
+ }
+}

@@ -1,0 +1,234 @@
+"""Every file becomes pages. Every page becomes text plus positioned spans. Nothing downstream sees file types."""
+
+import csv
+import io
+import math
+import statistics
+import zipfile
+from collections.abc import Iterator
+from ctypes import c_int
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+from threading import Lock
+from typing import Literal
+
+import numpy as np
+import pypdfium2 as pdfium
+from PIL import Image, ImageOps
+from python_calamine import CalamineWorkbook
+
+from app.config import settings
+
+Kind = Literal["pdf", "image", "sheet", "csv"]
+Span = tuple[str, float, float, float, float]  # text, x0, y0, x1, y1: 0..1 of the page, or grid cells on a sheet
+
+ROWS_PER_PAGE = 100
+OCR_WIDTH = 1700  # about 200 dpi on A4
+MAX_UNZIPPED = 500 * 1024 * 1024
+PDFIUM = Lock()  # PDFium is not thread-safe
+Image.MAX_IMAGE_PIXELS = 100_000_000
+
+
+class Unreadable(Exception):
+    """The file itself is the problem. Retrying cannot help, and the message is shown to the user."""
+
+
+@dataclass
+class PageData:
+    number: int
+    source: Literal["text", "ocr", "sheet"]
+    text: str
+    spans: list[Span]
+    confidence: float | None = None
+    sheet: str | None = None
+
+
+def sniff(head: bytes, name: str) -> Kind:
+    """Decide the type from the content. The extension only has to agree."""
+    suffix = Path(name).suffix.lower()
+    signatures: list[tuple[bytes, Kind, set[str]]] = [
+        (b"%PDF-", "pdf", {".pdf"}),
+        (b"\xff\xd8\xff", "image", {".jpg", ".jpeg"}),
+        (b"\x89PNG\r\n\x1a\n", "image", {".png"}),
+        (b"II*\0", "image", {".tif", ".tiff"}),
+        (b"MM\0*", "image", {".tif", ".tiff"}),
+        (b"PK\x03\x04", "sheet", {".xlsx"}),
+        (b"\xd0\xcf\x11\xe0", "sheet", {".xls", ".xlsx"}),
+    ]
+    if not head.strip():
+        raise Unreadable("The file is empty.")
+    for magic, kind, suffixes in signatures:
+        if suffix in suffixes and magic in head[: 1024 if kind == "pdf" else len(magic)]:
+            return kind
+    if suffix == ".csv" and b"\0" not in head:
+        return "csv"
+    if suffix in {s for *_, suffixes in signatures for s in suffixes}:
+        raise Unreadable(f"The content is not a valid {suffix[1:].upper()} file.")
+    raise Unreadable("Unsupported type. Use PDF, JPG, PNG, TIFF, XLSX, XLS or CSV.")
+
+
+def count_pages(path: Path, kind: Kind) -> int:
+    if kind == "pdf":
+        with PDFIUM, _open_pdf(path) as pdf:
+            return len(pdf)
+    if kind == "image":
+        return getattr(_open_image(path), "n_frames", 1)
+    return sum(max(1, math.ceil(len(rows) / ROWS_PER_PAGE)) for _, rows in _sheets(path, kind))
+
+
+def read_pages(path: Path, kind: Kind, first: int, last: int) -> Iterator[PageData | tuple[int, str]]:
+    """Yield pages first..last (from 1). A page that fails yields (number, reason) so the rest still get through."""
+    if kind in ("sheet", "csv"):
+        yield from (page for page in _sheet_pages(path, kind) if first <= page.number <= last)
+        return
+    for number in range(first, last + 1):
+        try:
+            yield (kind == "pdf" and _digital_page(path, number)) or _scanned_page(path, kind, number)
+        except Exception as error:  # noqa: BLE001 - one broken page must not lose the other 999
+            yield number, f"Page {number} could not be read ({type(error).__name__})."
+
+
+def page_image(path: Path, kind: Kind, number: int, width: int) -> Image.Image:
+    if kind == "pdf":
+        with PDFIUM, _open_pdf(path) as pdf:
+            page = pdf[number - 1]
+            scale = min(width / page.get_width(), 10_000 / page.get_height())
+            return page.render(scale=scale).to_pil().convert("RGB")
+    image = _open_image(path)
+    image.seek(number - 1)
+    if image.mode.startswith("I"):  # 16-bit scans
+        image = Image.fromarray((np.asarray(image) / 257).astype("uint8"))
+    image = ImageOps.exif_transpose(image).convert("RGB")
+    return image.resize((width, max(1, round(image.height * width / image.width))), Image.Resampling.LANCZOS)
+
+
+def arrange(spans: list[Span], slope: float = 0) -> tuple[str, list[Span]]:
+    """Put spans in reading order and lay them out as rows. `slope` levels the rows of a tilted scan."""
+
+    def middle(s: Span) -> float:
+        return (s[2] + s[4]) / 2 - slope * (s[1] + s[3]) / 2
+
+    rows: list[list[Span]] = []
+    for span in sorted(spans, key=middle):
+        if rows and middle(span) - statistics.fmean(map(middle, rows[-1])) < 0.5 * (span[4] - span[2]):
+            rows[-1].append(span)
+        else:
+            rows.append([span])
+    rows = [sorted(row, key=lambda s: s[1]) for row in rows]
+    return "\n".join("   ".join(s[0] for s in row) for row in rows), [s for row in rows for s in row]
+
+
+def _clean(text: str) -> str:
+    return " ".join(text.replace("\0", "").split())  # PostgreSQL cannot store NUL
+
+
+def _open_pdf(path: Path) -> pdfium.PdfDocument:
+    try:
+        return pdfium.PdfDocument(path)
+    except pdfium.PdfiumError as error:
+        locked = "password" in str(error).lower()
+        raise Unreadable("The PDF is password protected." if locked else "The PDF is damaged.") from error
+
+
+def _open_image(path: Path) -> Image.Image:
+    try:
+        image = Image.open(path)
+        image.load()
+        return image
+    except Exception as error:
+        raise Unreadable("The image is damaged or too large.") from error
+
+
+def _digital_page(path: Path, number: int) -> PageData | None:
+    """Text layer of a PDF page, or None when there is no usable one and the page needs OCR."""
+    with PDFIUM, _open_pdf(path) as pdf:
+        page = pdf[number - 1]
+        layer = page.get_textpage()
+
+        def corner(x: float, y: float) -> tuple[float, float]:
+            dx, dy = c_int(), c_int()  # PDFium applies rotation and crop box for us
+            pdfium.raw.FPDF_PageToDevice(page, 0, 0, 10_000, 10_000, 0, x, y, dx, dy)
+            return dx.value / 10_000, dy.value / 10_000
+
+        spans = []
+        for left, bottom, right, top in [layer.get_rect(i) for i in range(layer.count_rects())]:
+            if text := _clean(layer.get_text_bounded(left, bottom, right, top)):
+                (ax, ay), (bx, by) = corner(left, bottom), corner(right, top)
+                spans.append((text, min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)))
+    joined = "".join(s[0] for s in spans)
+    if len(joined) < 20 or joined.count("\ufffd") > len(joined) * 0.05:
+        return None
+    text, spans = arrange(spans)
+    return PageData(number, "text", text, spans)
+
+
+@cache
+def _ocr_engine():
+    from rapidocr import RapidOCR
+
+    threads = max(1, 8 // settings.ocr_workers)
+    return RapidOCR(params={"EngineConfig.onnxruntime.intra_op_num_threads": threads, "Global.log_level": "error"})
+
+
+def _scanned_page(path: Path, kind: Kind, number: int) -> PageData:
+    image = ImageOps.autocontrast(page_image(path, kind, number, OCR_WIDTH), cutoff=1)
+    found = _ocr_engine()(np.asarray(image)[:, :, ::-1])
+    if found.boxes is None:
+        return PageData(number, "ocr", "", [], 0.0)
+    boxes = np.asarray(found.boxes) / [image.width, image.height]
+    low, high = boxes.min(axis=1), boxes.max(axis=1)
+    spans = [(_clean(t), *map(float, a), *map(float, b)) for t, a, b in zip(found.txts, low, high, strict=True)]
+    wide = boxes[(high - low)[:, 0] > 0.1]
+    rise = (wide[:, 1] - wide[:, 0])[:, 1] / (wide[:, 1] - wide[:, 0])[:, 0]
+    text, spans = arrange(spans, float(np.median(rise)) if len(rise) else 0)
+    return PageData(number, "ocr", text, spans, round(float(np.mean(found.scores)), 3))
+
+
+def _cell(value: object) -> str:
+    if isinstance(value, float):
+        value = round(value, 6)
+        return str(int(value)) if value == int(value) else str(value)
+    return "" if value is None else _clean(str(value))
+
+
+def _sheets(path: Path, kind: Kind) -> list[tuple[str, list[list[str]]]]:
+    try:
+        if kind == "csv":
+            raw = path.read_bytes()
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = raw.decode("cp1252")
+            try:
+                dialect = csv.Sniffer().sniff(text[:10_000], delimiters=",;\t|")
+            except csv.Error:
+                dialect = csv.excel
+            sheets = [("CSV", list(csv.reader(io.StringIO(text), dialect)))]
+        else:
+            if zipfile.is_zipfile(path):
+                with zipfile.ZipFile(path) as archive:
+                    if sum(item.file_size for item in archive.infolist()) > MAX_UNZIPPED:
+                        raise Unreadable("The workbook is too large once unpacked.")
+            book = CalamineWorkbook.from_path(path)
+            sheets = [(name, book.get_sheet_by_name(name).to_python()) for name in book.sheet_names]
+    except Unreadable:
+        raise
+    except Exception as error:
+        raise Unreadable("The spreadsheet is damaged or password protected.") from error
+    cleaned = [(name, [[_cell(v) for v in row] for row in rows]) for name, rows in sheets]
+    filled = [(name, rows) for name, rows in cleaned if any(any(row) for row in rows)]
+    if not filled:
+        raise Unreadable("The spreadsheet has no data.")
+    return filled
+
+
+def _sheet_pages(path: Path, kind: Kind) -> Iterator[PageData]:
+    number = 0
+    for name, rows in _sheets(path, kind):
+        for start in range(0, len(rows), ROWS_PER_PAGE):
+            number += 1
+            block = rows[start : start + ROWS_PER_PAGE]
+            spans = [(v, x, y, x + 1, y + 1) for y, row in enumerate(block) for x, v in enumerate(row) if v]
+            text = "\n".join(" | ".join(row) for row in block if any(row))
+            yield PageData(number, "sheet", text, spans, sheet=name)

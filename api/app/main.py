@@ -1,0 +1,330 @@
+import hashlib
+import io
+import uuid
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
+from sqlalchemy import func, text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import aliased
+from sqlmodel import Session, col, select
+from starlette.middleware.sessions import SessionMiddleware
+
+from app import search as finder
+from app import tasks
+from app.auth import UserDep, current_user, ensure_admin, verify
+from app.checks import approve, confidences, recheck
+from app.compare import Pair, compare
+from app.config import settings
+from app.db import SessionDep
+from app.models import Document, Event, Invoice, Issue, Page, Section, Status
+from app.readers import Unreadable, page_image, sniff
+from app.responses import (
+    Credentials,
+    DocumentDetail,
+    DocumentList,
+    DocumentOut,
+    InvoiceChange,
+    InvoiceList,
+    InvoiceOut,
+    IssueOut,
+    Me,
+    PageOut,
+    Upload,
+)
+
+MB = 1024 * 1024
+WEB = Path(__file__).parents[2] / "web" / "dist"
+HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+}
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    (settings.data_dir / "files").mkdir(parents=True, exist_ok=True)
+    ensure_admin()
+    yield
+
+
+app = FastAPI(title="Docket", version="1.0.0", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.secret_key,
+    max_age=12 * 3600,
+    same_site="lax",
+    https_only=settings.https_only,
+)
+public = APIRouter(prefix="/api", tags=["session"])
+api = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
+
+
+@app.middleware("http")
+async def secure(request: Request, call_next: Any) -> Response:
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/docs"):  # Swagger UI loads from a CDN
+        response.headers.update(HEADERS)
+    return response
+
+
+@public.post("/login")
+def login(body: Credentials, request: Request, session: SessionDep) -> Me:
+    user = verify(session, body.email, body.password, request.client.host if request.client else "")
+    request.session["email"] = user.email
+    return me(user.email)
+
+
+@public.post("/logout", status_code=204)
+def logout(request: Request) -> None:
+    request.session.clear()
+
+
+@public.get("/health")
+def health(session: SessionDep) -> dict[str, str]:
+    session.exec(text("SELECT 1"))
+    return {"status": "ok"}
+
+
+@api.get("/me", tags=["session"])
+def me(email: UserDep) -> Me:
+    return Me(email=email, extractor=settings.llm_model if settings.llm_key else "built-in rules")
+
+
+@api.post("/documents", status_code=202, tags=["documents"], max_body_size=20 * settings.max_file_mb * MB)
+def upload(files: list[UploadFile], session: SessionDep, email: UserDep) -> list[Upload]:
+    """Queue any number of files. Each is accepted or refused on its own, and a file seen before is not run twice."""
+    return [_accept(file, session, email) for file in files]
+
+
+def _accept(file: UploadFile, session: Session, email: str) -> Upload:
+    name = Path(file.filename or "file").name[:255]
+    folder = settings.data_dir / "files"
+    try:
+        kind = sniff(file.file.read(4096), name)
+        file.file.seek(0)
+        if (file.size or 0) > settings.max_file_mb * MB:
+            raise Unreadable(f"The file is larger than {settings.max_file_mb} MB.")
+    except Unreadable as error:
+        return Upload(name=name, error=str(error))
+    digest = hashlib.sha256()
+    with NamedTemporaryFile(dir=folder, delete=False) as target:
+        while block := file.file.read(MB):
+            digest.update(block)
+            target.write(block)
+    Path(target.name).replace(folder / digest.hexdigest())
+    values = {"id": uuid.uuid4(), "name": name, "kind": kind, "sha256": digest.hexdigest(), "size": file.size or 0}
+    added = session.exec(insert(Document).values(**values).on_conflict_do_nothing(index_elements=["sha256"])).rowcount
+    document = session.exec(select(Document).where(Document.sha256 == digest.hexdigest())).one()
+    if added:
+        session.add(Event(document_id=document.id, kind="uploaded", actor=email))
+        session.flush()
+        tasks.enqueue(session, tasks.open_document, document.id)
+    session.commit()
+    return Upload(name=name, document=_with_progress(session, [document])[0], already_known=not added)
+
+
+@api.get("/documents", tags=["documents"])
+def list_documents(
+    session: SessionDep,
+    status: Status | None = None,
+    name: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DocumentList:
+    query = select(Document)
+    if status:
+        query = query.where(Document.status == status)
+    if name:
+        query = query.where(col(Document.name).icontains(name, autoescape=True))
+    total = session.exec(select(func.count()).select_from(query.subquery())).one()
+    rows = session.exec(query.order_by(col(Document.created_at).desc()).limit(limit).offset(offset)).all()
+    return DocumentList(total=total, items=_with_progress(session, rows))
+
+
+def _with_progress(session: Session, documents: Sequence[Document]) -> list[DocumentOut]:
+    ids = [document.id for document in documents]
+
+    def count(model: Any, *where: Any) -> dict[uuid.UUID, int]:
+        query = select(model.document_id, func.count()).where(col(model.document_id).in_(ids), *where)
+        return dict(session.exec(query.group_by(model.document_id)).all())
+
+    counts = {
+        "pages_read": count(Page, col(Page.source).is_not(None) | col(Page.error).is_not(None)),
+        "sections": count(Section),
+        "sections_done": count(Section, col(Section.done)),
+        "invoices": count(Invoice),
+        "issues": count(Invoice, col(Invoice.needs_review)),
+    }
+    problems = count(Issue, col(Issue.invoice_id).is_(None))
+    return [
+        DocumentOut(**d.model_dump(), **{k: v.get(d.id, 0) for k, v in counts.items() if k != "issues"},
+                    issues=counts["issues"].get(d.id, 0) + problems.get(d.id, 0))
+        for d in documents
+    ]  # fmt: skip
+
+
+def _document(session: Session, document_id: uuid.UUID) -> Document:
+    if document := session.get(Document, document_id):
+        return document
+    raise HTTPException(404, "Document not found.")
+
+
+@api.get("/documents/{document_id}", tags=["documents"])
+def get_document(document_id: uuid.UUID, session: SessionDep) -> DocumentDetail:
+    document = _document(session, document_id)
+    problems = session.exec(
+        select(Issue).where(Issue.document_id == document_id, col(Issue.invoice_id).is_(None)).order_by(col(Issue.id))
+    )
+    history = session.exec(select(Event).where(Event.document_id == document_id).order_by(col(Event.id)))
+    return DocumentDetail(
+        **_with_progress(session, [document])[0].model_dump(),
+        problems=[p.model_dump() for p in problems],
+        history=[e.model_dump() for e in history],
+    )
+
+
+@api.post("/documents/{document_id}/reprocess", status_code=202, tags=["documents"])
+def reprocess(document_id: uuid.UUID, session: SessionDep, email: UserDep) -> DocumentOut:
+    document = session.get(Document, document_id, with_for_update=True) or _document(session, document_id)
+    if document.status not in (Status.done, Status.failed):
+        raise HTTPException(409, "The document is still being processed.")
+    touched = select(Event.id).where(Event.document_id == document_id, col(Event.kind).in_(["corrected", "approved"]))
+    if session.exec(touched.limit(1)).first():
+        raise HTTPException(
+            409, "People have already reviewed this document. Processing it again would lose their work."
+        )
+    tasks.reprocess(session, document, email)
+    session.commit()
+    return _with_progress(session, [document])[0]
+
+
+@api.get("/documents/{document_id}/pages/{number}", tags=["documents"])
+def get_page(document_id: uuid.UUID, number: int, session: SessionDep) -> PageOut:
+    if page := session.get(Page, (document_id, number)):
+        return PageOut(**page.model_dump(include=set(PageOut.model_fields)))
+    raise HTTPException(404, "Page not found.")
+
+
+@api.get("/documents/{document_id}/pages/{number}/image", tags=["documents"], response_class=Response)
+def get_page_image(document_id: uuid.UUID, number: int, session: SessionDep) -> Response:
+    document = _document(session, document_id)
+    if document.kind in ("sheet", "csv") or not 1 <= number <= (document.page_count or 0):
+        raise HTTPException(404, "This page has no image.")
+    try:
+        image = page_image(tasks.file_path(document), document.kind, number, 1400)
+    except Exception as error:
+        raise HTTPException(422, "This page cannot be shown.") from error
+    buffer = io.BytesIO()
+    image.save(buffer, "WEBP", quality=82, method=2)
+    headers = {"Cache-Control": "private, max-age=86400, immutable"}
+    return Response(buffer.getvalue(), media_type="image/webp", headers=headers)
+
+
+def _invoices(session: Session, rows: Sequence[Invoice]) -> list[InvoiceOut]:
+    issues: dict[int | None, list[IssueOut]] = {}
+    for issue in session.exec(
+        select(Issue).where(col(Issue.invoice_id).in_([r.id for r in rows])).order_by(col(Issue.id))
+    ):
+        issues.setdefault(issue.invoice_id, []).append(IssueOut(**issue.model_dump()))
+    names = dict(
+        session.exec(
+            select(Document.id, Document.name).where(col(Document.id).in_({r.document_id for r in rows}))
+        ).all()
+    )
+    return [InvoiceOut(**r.model_dump(), document_name=names[r.document_id], issues=issues.get(r.id, [])) for r in rows]
+
+
+@api.get("/invoices", tags=["invoices"])
+def list_invoices(
+    session: SessionDep,
+    filters: Annotated[finder.Filters, Depends()],
+    document_id: uuid.UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> InvoiceList:
+    i = aliased(Invoice, name="i")
+    query = select(i).where(text(finder.FILTERS).bindparams(**filters.params()))
+    if document_id:
+        query = query.where(i.document_id == document_id)
+    total = session.exec(select(func.count()).select_from(query.subquery())).one()
+    order = col(i.id) if document_id else col(i.id).desc()
+    return InvoiceList(
+        total=total, items=_invoices(session, session.exec(query.order_by(order).limit(limit).offset(offset)).all())
+    )
+
+
+@api.get("/invoices/{invoice_id}", tags=["invoices"])
+def get_invoice(invoice_id: int, session: SessionDep) -> InvoiceOut:
+    if invoice := session.get(Invoice, invoice_id):
+        return _invoices(session, [invoice])[0]
+    raise HTTPException(404, "Invoice not found.")
+
+
+@api.patch("/invoices/{invoice_id}", tags=["invoices"])
+def correct_invoice(invoice_id: int, body: InvoiceChange, session: SessionDep, email: UserDep) -> InvoiceOut:
+    """Save corrections and run every check again. The old and new values go into the history."""
+    invoice = session.get(Invoice, invoice_id, with_for_update=True)
+    if not invoice:
+        raise HTTPException(404, "Invoice not found.")
+    before = invoice.model_dump(mode="json")
+    sent = body.model_dump(exclude_unset=True, exclude={"approved"})
+    changes = {}
+    for field, value in sent.items():
+        if field == "line_items":
+            value = [item.model_dump(mode="json") for item in body.line_items]
+        elif isinstance(value, str):
+            value = value.strip() or None
+        if value != getattr(invoice, field):
+            setattr(invoice, field, value)
+            changes[field] = value
+    if changes:
+        invoice.reviewed_at = None
+        marks = {f: (invoice.evidence.get(f) or {}) | {"corrected": True} for f in changes if f != "line_items"}
+        invoice.evidence = invoice.evidence | marks
+        after = invoice.model_dump(mode="json")
+        detail = {field: {"from": before[field], "to": after[field]} for field in changes}
+        session.add(
+            Event(document_id=invoice.document_id, invoice_id=invoice.id, kind="corrected", detail=detail, actor=email)
+        )
+    if body.approved:
+        approve(invoice)
+        session.add(Event(document_id=invoice.document_id, invoice_id=invoice.id, kind="approved", actor=email))
+    pages = confidences(session, invoice.document_id, invoice.first_page, invoice.last_page)
+    recheck(session, [invoice], pages, edited=True)
+    session.commit()
+    return _invoices(session, [invoice])[0]
+
+
+@api.get("/search", tags=["search"])
+def search(
+    session: SessionDep,
+    filters: Annotated[finder.Filters, Depends()],
+    q: Annotated[str, Query(min_length=1, max_length=500)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[finder.Hit]:
+    """Pages that match by keyword or by meaning, best first, with the invoice on that page."""
+    return finder.search(session, q, filters, limit)
+
+
+@api.get("/compare", tags=["compare"])
+def compare_documents(left: uuid.UUID, right: uuid.UUID, session: SessionDep) -> list[Pair]:
+    """Cross-check two processed documents of any type: PDF with PDF, PDF with Excel, and so on."""
+    sides = []
+    for document_id in (left, right):
+        if _document(session, document_id).status != Status.done:
+            raise HTTPException(409, "Both documents must have finished processing.")
+        rows = session.exec(select(Invoice).where(Invoice.document_id == document_id).order_by(col(Invoice.id)))
+        sides.append(list(rows))
+    return compare(*sides)
+
+
+app.include_router(public)
+app.include_router(api)
+if WEB.exists():
+    app.frontend("/", directory=WEB, fallback="index.html")

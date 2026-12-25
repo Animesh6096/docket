@@ -1,0 +1,300 @@
+{
+ "extractor": "claude-cli",
+ "model": "claude-haiku-5-5",
+ "dataset": "real",
+ "documents": 74,
+ "readable": 74,
+ "pages": 74,
+ "invoices": 74,
+ "success_rate": 1.0,
+ "failure_rate": 0.0,
+ "broken_files_refused": [
+  0,
+  0
+ ],
+ "field_accuracy": 0.9420849420849421,
+ "invented": 0,
+ "extra_invoices": 0,
+ "fields": {
+  "invoice_number": {
+   "correct": 74,
+   "accuracy": 1.0
+  },
+  "invoice_date": {
+   "correct": 46,
+   "wrong": 28,
+   "accuracy": 0.6216216216216216
+  },
+  "supplier_name": {
+   "correct": 73,
+   "wrong": 1,
+   "accuracy": 0.9864864864864865
+  },
+  "customer_name": {
+   "correct": 74,
+   "accuracy": 1.0
+  },
+  "subtotal": {
+   "correct": 74,
+   "accuracy": 1.0
+  },
+  "tax": {
+   "correct": 74,
+   "accuracy": 1.0
+  },
+  "total": {
+   "correct": 73,
+   "wrong": 1,
+   "accuracy": 0.9864864864864865
+  },
+  "currency": {
+   "accuracy": 0.0
+  },
+  "line_items": {
+   "correct": 301,
+   "invented": 1,
+   "wrong": 1,
+   "accuracy": 0.9933993399339934
+  }
+ },
+ "planted_faults_caught": [
+  0,
+  0
+ ],
+ "false_alarms": [
+  0,
+  0
+ ],
+ "false_alarm_codes": {},
+ "seconds": {
+  "wall": 220.203355250007,
+  "median": 9.886776166502386,
+  "p95": 25.919303166971076,
+  "read_per_page": 6.079706980335539
+ },
+ "tokens": {
+  "input_tokens": 474193,
+  "output_tokens": 45327,
+  "cost": 0.08848152000000001
+ },
+ "errors": {},
+ "misses": [
+  [
+   "test-02.jpg",
+   "invoice_date",
+   "wrong",
+   "2015-06-02",
+   "2015-02-06"
+  ],
+  [
+   "test-03.jpg",
+   "invoice_date",
+   "wrong",
+   "2014-10-01",
+   "2014-01-10"
+  ],
+  [
+   "test-10.jpg",
+   "invoice_date",
+   "wrong",
+   "2021-05-11",
+   "2021-11-05"
+  ],
+  [
+   "test-11.jpg",
+   "invoice_date",
+   "wrong",
+   "2016-07-04",
+   "2016-04-07"
+  ],
+  [
+   "test-13.jpg",
+   "total",
+   "wrong",
+   "1579929.37",
+   "157929.37"
+  ],
+  [
+   "test-16.jpg",
+   "invoice_date",
+   "wrong",
+   "2015-08-01",
+   "2015-01-08"
+  ],
+  [
+   "test-22.jpg",
+   "supplier_name",
+   "wrong",
+   "907-77-8965",
+   "George, Casey and Harris"
+  ],
+  [
+   "test-24.jpg",
+   "invoice_date",
+   "wrong",
+   "2020-03-09",
+   "2020-09-03"
+  ],
+  [
+   "test-25.jpg",
+   "invoice_date",
+   "wrong",
+   "2015-09-07",
+   "2015-07-09"
+  ],
+  [
+   "validation-00.jpg",
+   "invoice_date",
+   "wrong",
+   "2021-04-11",
+   "2021-11-04"
+  ],
+  [
+   "validation-02.jpg",
+   "invoice_date",
+   "wrong",
+   "2016-02-11",
+   "2016-11-02"
+  ],
+  [
+   "validation-05.jpg",
+   "invoice_date",
+   "wrong",
+   "2016-04-07",
+   "2016-07-04"
+  ],
+  [
+   "validation-07.jpg",
+   "invoice_date",
+   "wrong",
+   "2012-06-01",
+   "2012-01-06"
+  ],
+  [
+   "validation-10.jpg",
+   "invoice_date",
+   "wrong",
+   "2019-08-01",
+   "2019-01-08"
+  ],
+  [
+   "validation-12.jpg",
+   "invoice_date",
+   "wrong",
+   "2018-11-12",
+   "2018-12-11"
+  ],
+  [
+   "validation-17.jpg",
+   "invoice_date",
+   "wrong",
+   "2019-11-08",
+   "2019-08-11"
+  ],
+  [
+   "validation-20.jpg",
+   "invoice_date",
+   "wrong",
+   "2013-07-03",
+   "2013-03-07"
+  ],
+  [
+   "validation-23.jpg",
+   "invoice_date",
+   "wrong",
+   "2015-11-02",
+   "2015-02-11"
+  ],
+  [
+   "validation-24.jpg",
+   "invoice_date",
+   "wrong",
+   "2012-04-08",
+   "2012-08-04"
+  ],
+  [
+   "validation-25.jpg",
+   "invoice_date",
+   "wrong",
+   "2011-12-04",
+   "2011-04-12"
+  ],
+  [
+   "validation-26.jpg",
+   "invoice_date",
+   "wrong",
+   "2020-07-08",
+   "2020-08-07"
+  ],
+  [
+   "validation-33.jpg",
+   "invoice_date",
+   "wrong",
+   "2013-03-12",
+   "2013-12-03"
+  ],
+  [
+   "validation-35.jpg",
+   "invoice_date",
+   "wrong",
+   "2011-06-03",
+   "2011-03-06"
+  ],
+  [
+   "validation-36.jpg",
+   "invoice_date",
+   "wrong",
+   "2015-10-05",
+   "2015-05-10"
+  ],
+  [
+   "validation-38.jpg",
+   "invoice_date",
+   "wrong",
+   "2013-11-12",
+   "2013-12-11"
+  ],
+  [
+   "validation-39.jpg",
+   "invoice_date",
+   "wrong",
+   "2011-06-08",
+   "2011-08-06"
+  ],
+  [
+   "validation-43.jpg",
+   "invoice_date",
+   "wrong",
+   "2020-11-08",
+   "2020-08-11"
+  ],
+  [
+   "validation-44.jpg",
+   "invoice_date",
+   "wrong",
+   "2012-01-10",
+   "2012-10-01"
+  ],
+  [
+   "validation-47.jpg",
+   "line_items",
+   "wrong",
+   "YILONG 5'x7.5' Handknotted Silk Carpet Whirlwind Home Decor Classic Rug 0807",
+   ""
+  ],
+  [
+   "validation-48.jpg",
+   "invoice_date",
+   "wrong",
+   "2013-07-12",
+   "2013-12-07"
+  ],
+  [
+   "validation-49.jpg",
+   "invoice_date",
+   "wrong",
+   "2020-05-12",
+   "2020-12-05"
+  ]
+ ]
+}
