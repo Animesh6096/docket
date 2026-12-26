@@ -155,7 +155,7 @@ await say("Invoices come in every shape. Docket reads them all, and shows you wh
   await zoom(page.getByAltText("An invoice from Northwind Paper Co to Delmar Construction"), 1.3);
 });
 await zoom();
-await say("Clean PDFs, rough scans, Bangla bills, spreadsheets. Just send them in.", () => show("Send it however it came", 120));
+await say("Clean PDFs, rough scans, Bangla bills, spreadsheets. Just send them in.", () => show("PDFs, scans, challans and ledgers in one list", 120));
 
 await page.evaluate(() => globalThis.say(""));
 await cut(() => page.goto(`${base}/documents`, { waitUntil: "networkidle" }));
@@ -285,7 +285,7 @@ await say("And all of it is a documented API too, built on FastAPI and Postgres.
 await page.evaluate(() => globalThis.say(""));
 await cut(() => page.goto(base, { waitUntil: "networkidle" }));
 await say("Best of all, it's measured. On public scans, 99.6% of fields came out right.", async () => {
-  await show("Measured, not promised");
+  await show("518 values read, 2 marked wrong");
   await pause(1.6);
   await zoom(page.getByText("99.6%", { exact: true }), 1.25);
 });

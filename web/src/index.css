@@ -114,11 +114,6 @@
   overscroll-behavior: contain;
 }
 
-/* The pause button on the landing page. */
-[data-still] * {
-  animation-play-state: paused !important;
-}
-
 @keyframes scan {
   from {
     transform: translateY(-100%);

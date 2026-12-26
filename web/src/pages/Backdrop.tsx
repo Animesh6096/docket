@@ -29,7 +29,7 @@ const PAPERS = [
   { picture: "pdf", look: "top-[26%] left-[91%] w-40 rotate-13 opacity-60" },
 ];
 
-export const Backdrop = () => (
+export const Backdrop = ({ papers = true }: { papers?: boolean }) => (
   <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[max(100dvh,62rem)] overflow-hidden mask-b-from-75% lg:h-[max(100dvh,44rem)]">
     <svg viewBox="0 0 2160 500" className="absolute bottom-0 left-0 w-[150%] min-w-[96rem] fill-none">
       {WAVES.map((d, n) => <path key={n} d={d} className={tint(n)} />)}
@@ -37,7 +37,7 @@ export const Backdrop = () => (
     <svg viewBox="-500 -500 1000 1000" className="absolute top-1/2 left-[72%] w-[64rem] max-w-none -translate-1/2 fill-none">
       {ROSETTE.map((d, n) => <path key={n} d={d} className={tint(n)} />)}
     </svg>
-    {PAPERS.map(({ picture, look }) => (
+    {papers && PAPERS.map(({ picture, look }) => (
       <img key={look} src={`/sample-${picture}.webp`} alt="" className={`absolute shadow-paper max-lg:opacity-15! ${look}`} />
     ))}
   </div>

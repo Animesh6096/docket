@@ -24,13 +24,13 @@ async function sound(place: string, width: number, on = page) {
 }
 
 test("introduces itself to visitors on every screen", async () => {
-  for (const width of [375, 768, 1024, 1440]) {
+  for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const place of ["/", "/login", "/nowhere"]) {
       await page.goto(place);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await sound(place, width);
-      // The landing page clips its tilted paper, so a cut text would not widen the page.
+      // The landing page clips its engraving, so a cut text would not widen the page.
       const cut = await page.locator("h1, h2, h3, p, button, td").evaluateAll(
         (all) => all.map((e) => e.getBoundingClientRect()).filter(({ left, right }) => left < 0 || right > innerWidth).length,
       );
@@ -39,8 +39,11 @@ test("introduces itself to visitors on every screen", async () => {
   }
   const answer = await page.goto("/");
   expect(answer?.headers()["cache-control"], "an update must show without clearing the browser").toBe("no-cache");
+  const marked = page.getByRole("button", { pressed: true });
+  await expect(marked).toHaveText(/Customer/);
   await page.getByRole("button", { name: "Pause the movement" }).click();
-  expect(await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation && a.playState === "running").length)).toBe(0);
+  await page.waitForTimeout(3000);
+  await expect(marked, "the mark stays where it was paused").toHaveText(/Customer/);
   await page.getByRole("button", { name: "Number F-82892" }).hover();
   await expect(page.getByRole("button", { name: "Number F-82892" })).toHaveAttribute("aria-pressed", "true");
 });
