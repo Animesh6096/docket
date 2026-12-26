@@ -45,9 +45,13 @@ This project was built with **Claude Code** (Claude Opus) working from the asses
 tests, evaluation and documents. The person submitting it chose the task's direction and quality bar, supplied the
 Gemini key, and is responsible for the result.
 
-Agent skills used as guidance: `ponytail` (smallest complete change), `design-taste-frontend`, `ui-ux-pro-max`, `claude-api`,
-and five installed from public repositories and pinned in [`skills-lock.json`](../skills-lock.json): `fastapi`,
+Agent skills used as guidance: `ponytail` (smallest complete change), `design-taste-frontend`, `ui-ux-pro-max`,
+`apple-design`, `claude-api`, and five installed from public repositories and pinned in [`skills-lock.json`](../skills-lock.json): `fastapi`,
 `pgvector-semantic-search`, `supabase-postgres-best-practices`, `vercel-react-best-practices`, `web-design-guidelines`.
+
+The desk photo on the sign-in page was generated with ChatGPT from a prompt written by Claude. The screen on its laptop is
+a real screenshot of Docket showing test invoices. The till on the landing page is not a picture but
+[code](../web/src/till.ts), and the papers it prints are made-up invoices.
 
 The voice in the walkthrough video is a computer voice, [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) (Apache 2.0),
 run locally by [`voice.py`](../web/scripts/voice.py).

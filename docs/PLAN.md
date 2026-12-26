@@ -1,6 +1,7 @@
 # Plan: Docket, an AI document intelligence system
 
-Written before the build. What was actually built, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Written before the build and left as it was. What was actually built, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Two points changed: the project did get a landing page, and pink instead of canary now marks what a person has to check.
 
 ## What the brief really asks for
 

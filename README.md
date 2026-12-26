@@ -85,8 +85,8 @@ make e2e                # the whole app in a real browser, with accessibility ru
 make eval               # accuracy on the labelled files
 ```
 
-The backend tests run against a real PostgreSQL and the real queue, in the separate database `docintel_test`. Only the language model is replaced. The same suites run on every push
-through [GitHub Actions](.github/workflows/test.yml).
+The backend tests run against a real PostgreSQL and the real queue, in the separate database `docintel_test`. Only the
+language model is replaced. The same suites run on every push through [GitHub Actions](.github/workflows/test.yml).
 
 ## API
 
