@@ -1,5 +1,5 @@
 import { Pause, Play } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import type { Box } from "../api";
 import { button, IssueNote, Logo, Tag } from "../ui";
@@ -20,6 +20,36 @@ const VALUES: [name: string, value: string, box: Box][] = [
   ["Total", "30,902.58 GBP", [0.8403, 0.3894, 0.9149, 0.3996]],
 ];
 
+/** A till prints three invoices in three copies, once. The 3D code loads after the page; a picture stands in where it cannot run. */
+function Printer() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [stage, setStage] = useState<"printing" | "printed" | "picture">("printing");
+  useEffect(() => {
+    let clean: (() => void) | undefined;
+    let left = false;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    import("../till")
+      .then(({ print }) => (left ? undefined : print(canvas.current!, { still, onEnd: () => setStage("printed") })))
+      .then((stop) => (left ? stop?.() : (clean = stop)))
+      .catch(() => left || setStage("picture"));
+    return () => {
+      left = true;
+      clean?.();
+    };
+  }, []);
+  return (
+    <>
+      <div role="img" aria-label="A till with a strip of invoices in three copies, white, yellow and pink, that peel apart. One total is marked pink." className="size-full">
+        {stage === "picture" ? <img src="/hero-paper.webp" alt="" className="size-full" /> : <canvas ref={canvas} className="size-full" />}
+      </div>
+      <p className={`absolute top-[45.5%] left-[72%] hidden border-l-2 border-pink pl-4 whitespace-nowrap transition-opacity duration-500 lg:[@media(min-aspect-ratio:3/2)]:block ${stage === "printing" ? "opacity-0" : ""}`}>
+        <span className="block text-xl font-semibold text-pink xl:text-2xl">90.00 too much</span>
+        <span className="font-mono text-sm text-white/85">30,902.58 printed<br />30,812.58 added up</span>
+      </p>
+    </>
+  );
+}
+
 /** The page beside its values. Each value is joined to its printed line, in turn or under the pointer. */
 function Reader() {
   const [moving, setMoving] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -37,7 +67,7 @@ function Reader() {
   const line = { top: `${top}%`, height: `${bottom - top}%` };
   const shape = ribbon(top, bottom, (at / VALUES.length) * 100, ((at + 1) / VALUES.length) * 100);
   return (
-    <div className="overflow-hidden rounded-lg bg-white text-ink shadow-paper">
+    <div className="relative overflow-hidden rounded-lg bg-white text-ink shadow-paper">
       <div className="flex items-center gap-3 border-b border-line bg-desk py-1 pr-1 pl-4">
         <p className="font-semibold">F-82892</p>
         <Tag tone="review">Needs review</Tag>
@@ -88,6 +118,44 @@ function Reader() {
     </div>
   );
 }
+
+/** The same invoice as three layers in space: the page, the values read from it, the check that fails. They part as they scroll in. */
+const Layers = () => (
+  <div role="img" aria-label="An invoice in three layers: the page, the seven values read from it, and the sum that does not add up" className="@container">
+    <div className="grid h-[90cqw] place-items-end justify-center">
+      <div className="parting relative mb-[2cqw] w-[81cqw] transform-[rotateX(56deg)_rotateZ(-38deg)] text-[2.1cqw] leading-none text-ink transform-3d">
+        <img src="/sample-invoice.webp" alt="" loading="lazy" className="w-full shadow-paper" />
+        {VALUES.map(([name, , [, , x1, y1]]) => <Beam key={name} x={x1} y={y1 / CROP} floor={0} />)}
+        <div className="absolute inset-0 translate-z-[calc(var(--open)*24cqw)] bg-ink/92 text-white">
+          {VALUES.map(([name, value, [x0, y0, x1]]) => (
+            <span
+              key={name}
+              className="absolute bg-canary px-[0.5cqw] py-[0.1cqw] whitespace-nowrap text-ink"
+              style={{ top: `${(y0 / CROP) * 100 - 0.4}%`, ...(x0 > 0.8 ? { right: `${(1 - x1) * 100}%` } : { left: `${x0 * 100}%` }) }}
+            >
+              {value}
+            </span>
+          ))}
+          <span className="absolute bottom-[8%] left-[8.5%] text-[5cqw] font-semibold tracking-tight">7 values read</span>
+        </div>
+        {VALUES.slice(4).map(([name, , [, , x1, y1]]) => <Beam key={name} x={x1} y={y1 / CROP} floor={1} />)}
+        <div className="absolute right-[4%] bottom-[2%] grid w-[56%] translate-z-[calc(var(--open)*48cqw)] gap-[1.4cqw] bg-pink p-[2.6cqw] text-[2.7cqw]">
+          <span className="text-[5.4cqw] font-semibold tracking-tight">90.00 too much</span>
+          <span className="flex justify-between">Added up <b className="font-mono font-medium">30,812.58</b></span>
+          <span className="flex justify-between">Printed <b className="font-mono font-medium">30,902.58</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+/** A thread that stands on one layer and reaches the next. */
+const Beam = ({ x, y, floor }: { x: number; y: number; floor: number }) => (
+  <span
+    className="absolute h-[24cqw] w-[0.25cqw] origin-top bg-ink/60"
+    style={{ left: `${x * 100}%`, top: `${y * 100}%`, transform: `translateZ(calc(var(--open) * ${floor * 24}cqw)) rotateX(90deg) scaleY(calc(var(--open) * 0.98))` }}
+  />
+);
 
 /* Eight test invoices in one PDF, and the ledger they belong to. The ledger lacks the first and has one more. */
 type Row = [number: string, total: string];
@@ -174,26 +242,33 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
     <>
       <header className="absolute inset-x-0 top-0 z-10 text-white">
         <div className={`${wide} flex items-center gap-6 py-3`}>
-          <Logo className="mr-auto" />
-          <div className="max-[22rem]:hidden">{api}</div>
+          <Logo />
+          <div className="mr-auto max-[22rem]:invisible">{api}</div>
           {enter("Sign in")}
         </div>
       </header>
       <main id="main">
         <div className="lit relative isolate overflow-hidden text-white [--lamp:78%_10rem]">
           <Backdrop papers={false} />
-          <section className={`${wide} pt-28 pb-16 lg:pt-30`}>
-            <div className="mb-10 grid items-end gap-6 lg:mb-12 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
-              <h1 className="text-[2.6rem] leading-[1.04] font-semibold tracking-[-0.03em] sm:text-6xl xl:text-7xl">
+          <section className={`${wide} relative flex min-h-dvh flex-col [--fall:max(40rem,100dvh)] lg:h-(--fall) lg:justify-center`}>
+            <div className="relative z-10 mb-auto pt-28 lg:mb-0 lg:max-w-[43%] lg:pt-10">
+              <h1 className="text-[2.75rem] leading-[1.02] font-semibold tracking-[-0.035em] sm:text-7xl lg:text-[clamp(3.4rem,5.4vw,5.2rem)]">
                 Docket reads your invoices. <span className="text-canary">Then it checks the sums.</span>
               </h1>
-              <div>
-                <p className="text-lg text-white/85">
-                  For accounts teams with PDFs, scans, photos and spreadsheets in English or Bangla. Only invoices that fail a check wait for a person.
-                </p>
-                {enter("Sign in to upload", "bright", "mt-6 px-6 text-lg lg:min-h-12")}
-              </div>
+              <p className="mt-6 max-w-lg text-lg text-white/85">
+                For accounts teams with PDFs, scans, photos and spreadsheets in English or Bangla. Only invoices that fail a check wait for a person.
+              </p>
+              {enter("Sign in to upload", "bright", "mt-8 px-6 text-lg lg:min-h-12")}
             </div>
+            <div className="relative aspect-9/10 w-[108%] sm:-mt-20 sm:ml-[16%] sm:w-[84%] lg:absolute lg:top-0 lg:left-[max(36%,100%-7.5rem-var(--fall)*0.765)] lg:m-0 lg:h-full lg:w-auto">
+              <Printer />
+            </div>
+          </section>
+        </div>
+
+        <div className="bg-desk">
+          <section className={screen}>
+            <h2 className={`${title} max-w-[44rem]`}>Every value points to its line on the page</h2>
             <Reader />
           </section>
         </div>
@@ -317,9 +392,12 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         </div>
 
         <div className="bg-canary">
-          <section className={`${wide} flex flex-wrap items-center justify-between gap-8 py-20 lg:py-28`}>
-            <h2 className={title}>Upload an invoice and see it checked</h2>
-            {enter("Upload an invoice", "primary", "px-6 text-lg lg:min-h-12")}
+          <section className={`${screen} lg:grid-cols-[1fr_1.5fr] lg:items-center`}>
+            <div>
+              <h2 className={title}>Upload an invoice and see it checked</h2>
+              {enter("Upload an invoice", "primary", "mt-8 px-6 text-lg lg:min-h-12")}
+            </div>
+            <Layers />
           </section>
         </div>
       </main>

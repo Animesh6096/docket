@@ -101,6 +101,25 @@
   }
 }
 
+/* How far the layers of the invoice stand apart, from 0 to 1. Browsers without scroll timelines show them apart. */
+@property --open {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@keyframes part {
+  from {
+    --open: 0;
+  }
+}
+@utility parting {
+  @supports (animation-timeline: view()) {
+    animation: part linear both;
+    animation-timeline: view();
+    animation-range: entry 30% entry 100%;
+  }
+}
+
 @utility panel {
   border: 1px solid var(--color-line);
   border-radius: 6px;
