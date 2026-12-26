@@ -6,7 +6,7 @@ import { Button, ErrorNote, Loading } from "../ui";
 
 export type Spot = { page: number; box: Box | null };
 type Props = { doc: Doc; page: number; spot: Spot | null; go: (page: number) => void };
-export const isSheet = (doc: Doc) => doc.kind === "sheet" || doc.kind === "csv";
+const isSheet = (doc: Doc) => doc.kind === "sheet" || doc.kind === "csv";
 
 /** The document itself. A highlighter mark travels to wherever the active value was printed. */
 export function Viewer({ doc, page, spot, go }: Props) {

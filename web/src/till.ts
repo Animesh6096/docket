@@ -92,10 +92,16 @@ function copy({ colour, back, lag, reach, curl, pages }: (typeof COPIES)[number]
 
 /** Prints the invoices once on the canvas, then draws nothing more. Returns what cleans up. */
 export async function print(canvas: HTMLCanvasElement, { still, onEnd }: { still: boolean; onEnd: () => void }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const gl = renderer.getContext();
+  const chip = gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  if (/swiftshader|llvmpipe|basic render/i.test(chip)) {
+    renderer.dispose();
+    throw new Error("No graphics chip"); // even one trial drawing would freeze the page for seconds
+  }
   const loader = new THREE.TextureLoader();
   const names = ["blank", "nw", "mushak", "memo", "en", "dig", "screen"];
   const loaded = new Map(await Promise.all(names.map(async (name) => [name, await loader.loadAsync(`/till/${name}.webp`)] as const)));
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   for (const texture of loaded.values()) Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
@@ -135,7 +141,7 @@ export async function print(canvas: HTMLCanvasElement, { still, onEnd }: { still
   const time = () => {
     const start = performance.now();
     resize();
-    renderer.getContext().readPixels(0, 0, 1, 1, WebGL2RenderingContext.RGBA, WebGL2RenderingContext.UNSIGNED_BYTE, new Uint8Array(4)); // waits for the drawing
+    gl.readPixels(0, 0, 1, 1, WebGL2RenderingContext.RGBA, WebGL2RenderingContext.UNSIGNED_BYTE, new Uint8Array(4)); // waits for the drawing
     return performance.now() - start;
   };
   time();
