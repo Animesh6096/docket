@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "wouter";
-import { client, isWorking, ok, type DocDetail, type HistoryEvent, type Invoice } from "../api";
+import { ApiError, client, isWorking, ok, type DocDetail, type HistoryEvent, type Invoice } from "../api";
 import { count, label, money, time } from "../format";
-import { Button, ErrorNote, IssueNote, Loading } from "../ui";
+import { Button, edge, ErrorNote, IssueNote, Loading } from "../ui";
 import { Editor } from "./Editor";
+import { NotFound } from "./NotFound";
 import { DocTag, PageStrip, progress } from "./Documents";
 import { Viewer, type Spot } from "./Viewer";
 
@@ -43,6 +44,7 @@ export function Workspace({ id }: { id: string }) {
     if (doc.data) document.title = `${doc.data.name} | Docket`;
   }, [doc.data?.name]);
 
+  if (doc.error instanceof ApiError && [404, 422].includes(doc.error.status)) return <NotFound what="document" />;
   if (doc.error) return <ErrorNote error={doc.error} />;
   if (!doc.data) return <Loading />;
   const items = invoices.data?.items ?? [];
@@ -118,7 +120,7 @@ function RailSlip({ invoice, current, open }: { invoice: Invoice; current: boole
       type="button"
       onClick={open}
       aria-current={current || undefined}
-      className={`w-52 border-l-4 bg-white px-3 py-2 text-left transition-colors xl:w-full ${invoice.needs_review ? "border-canary" : "border-green"} ${current ? "shadow-paper" : "hover:border-ink"}`}
+      className={`w-52 border-l-4 px-3 py-2 text-left transition-colors xl:w-full ${edge(invoice)} ${current ? "bg-white inset-ring-2 inset-ring-ink" : "bg-white/70 hover:bg-white"}`}
     >
       <span className="flex items-center justify-between gap-2 font-medium">
         <span className="truncate">{invoice.invoice_number ?? "No number"}</span>

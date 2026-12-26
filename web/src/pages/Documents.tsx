@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "wouter";
 import { client, isWorking, ok, pageImage, type Doc } from "../api";
 import { count, duration, time } from "../format";
-import { Button, Empty, ErrorNote, Loading, Pager, Tag } from "../ui";
+import { Button, Chip, Empty, ErrorNote, Loading, Pager, Tag } from "../ui";
 
 const LIMIT = 25;
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.tif,.tiff,.xlsx,.xls,.csv";
 type Refusal = { name: string; reason: string };
 
 /** Every cell stands for a share of the pages: outlined while waiting, grey once read, ink once extracted.
- * A finished strip shows in canary how much of the document still needs a person. */
+ * A finished strip shows in pink how much of the document still needs a person. */
 export function PageStrip({ doc }: { doc: Doc }) {
   const pages = doc.page_count ?? 1;
   const cells = Math.min(pages, 40);
@@ -29,7 +29,7 @@ export function PageStrip({ doc }: { doc: Doc }) {
         <span
           key={n}
           className={`max-w-3 flex-1 transition-colors duration-300 ${
-            doc.status === "failed" ? "bg-pink" : n < review ? "bg-canary" : n < extracted ? "bg-ink" : n < read ? "bg-muted/45" : "border border-muted/45"
+            doc.status === "failed" ? "bg-pink-ink" : n < review ? "bg-pink" : n < extracted ? "bg-ink" : n < read ? "bg-muted/45" : "border border-muted/45"
           }`}
         />
       ))}
@@ -51,7 +51,7 @@ export const DocTag = ({ doc }: { doc: Doc }) =>
   ) : isWorking(doc) ? (
     <Tag tone="quiet">Working</Tag>
   ) : doc.issues ? (
-    <Tag tone="look">{doc.issues} to check</Tag>
+    <Tag tone="review">{doc.issues} to check</Tag>
   ) : (
     <Tag tone="good">Checked</Tag>
   );
@@ -101,15 +101,16 @@ export function Documents() {
   const [params, setParams] = useSearchParams();
   const name = params.get("name") ?? "";
   const status = params.get("status") ?? "";
+  const review = params.get("needs_review") === "true";
   const offset = Number(params.get("offset") ?? 0);
   const upload = useUpload();
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const send = (files: FileList | null) => files?.length && upload.mutate([...files]);
   const list = useQuery({
-    queryKey: ["documents", { name, status, offset }],
+    queryKey: ["documents", { name, status, review, offset }],
     queryFn: () =>
-      ok(client.GET("/api/documents", { params: { query: { name, status: (status || undefined) as Doc["status"], offset, limit: LIMIT } } })),
+      ok(client.GET("/api/documents", { params: { query: { name, status: (status || undefined) as Doc["status"], needs_review: review, offset, limit: LIMIT } } })),
     placeholderData: (previous) => previous,
     refetchInterval: ({ state }) => (state.data?.items.some(isWorking) ? 1200 : 10_000),
   });
@@ -135,6 +136,8 @@ export function Documents() {
   const filter = (key: string, value: string) =>
     setParams((now) => {
       now.delete("offset");
+      if (key === "status") now.delete("needs_review");
+      if (key === "needs_review") now.delete("status");
       if (value) now.set(key, value);
       else now.delete(key);
       return now;
@@ -197,10 +200,20 @@ export function Documents() {
         </section>
       )}
       <ErrorNote error={list.error} />
+      {!!list.data && !!(list.data.to_check + list.data.failed) && (
+        <div role="group" aria-label="Waiting for you" className="mb-3 flex flex-wrap gap-2">
+          <Chip n={list.data.to_check} on={review} pick={() => filter("needs_review", review ? "" : "true")}>
+            To check
+          </Chip>
+          <Chip n={list.data.failed} on={status === "failed"} pick={() => filter("status", status === "failed" ? "" : "failed")}>
+            Failed
+          </Chip>
+        </div>
+      )}
       {list.isPending && <Loading />}
       {list.data?.total === 0 &&
-        (name || status ? (
-          <Empty title="No document matches">Change the name or the status.</Empty>
+        (name || status || review ? (
+          <Empty title="No document matches">Change the name or the filters.</Empty>
         ) : (
           <Empty title="Drop invoices anywhere on this page">
             PDF, JPG, PNG, TIFF, XLSX, XLS or CSV, up to 500 MB each. A PDF may hold many invoices.
@@ -213,7 +226,7 @@ export function Documents() {
               <li key={doc.id}>
                 <Link
                   href={`/documents/${doc.id}`}
-                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-2.5 transition-colors hover:bg-desk md:grid-cols-[auto_minmax(12rem,1.4fr)_minmax(10rem,1fr)_minmax(12rem,1fr)_7rem]"
+                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-2.5 transition-colors hover:bg-desk md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_7rem]"
                 >
                   <Thumb doc={doc} />
                   <span className="min-w-0">
@@ -223,10 +236,10 @@ export function Documents() {
                       {time(doc.created_at)}
                     </span>
                   </span>
-                  <span className="order-last col-span-3 md:order-none md:col-span-1">
+                  <span className="order-last col-span-3 space-y-1 text-sm md:order-none md:col-span-1">
+                    <span className="block">{progress(doc)}</span>
                     <PageStrip doc={doc} />
                   </span>
-                  <span className="order-last col-span-3 text-sm md:order-none md:col-span-1 md:text-base">{progress(doc)}</span>
                   <span className="justify-self-end">
                     <DocTag doc={doc} />
                   </span>

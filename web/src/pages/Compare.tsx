@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "wouter";
 import { client, ok, type Pair } from "../api";
-import { count, label, money } from "../format";
-import { Empty, ErrorNote, Loading, Tag, type Tone } from "../ui";
+import { count, date, label, money } from "../format";
+import { Chip, Empty, ErrorNote, Loading, Tag, type Tone } from "../ui";
 
 const results: Record<Pair["result"], { name: string; tone: Tone }> = {
   differs: { name: "Differs", tone: "bad" },
@@ -11,6 +11,7 @@ const results: Record<Pair["result"], { name: string; tone: Tone }> = {
   right_only: { name: "Only in second", tone: "look" },
   match: { name: "Match", tone: "good" },
 };
+const COLUMNS = "md:grid-cols-[9rem_1fr_1fr_1.4fr]";
 const amounts = new Set(["subtotal", "tax", "total"]);
 
 export function Compare() {
@@ -24,6 +25,7 @@ export function Compare() {
     queryFn: () => ok(client.GET("/api/compare", { params: { query: { left, right } } })),
     enabled: !!left && !!right && left !== right,
   });
+  const names = { left: useDocument(left).data?.name, right: useDocument(right).data?.name };
   const set = (key: string, value: string) =>
     setParams((now) => {
       if (value) now.set(key, value);
@@ -36,6 +38,7 @@ export function Compare() {
     return (
       invoice && (
         <Link href={`/documents/${key === "left" ? left : right}?invoice=${invoice.id}`} className="block hover:underline">
+          <span className="block truncate text-sm text-muted md:hidden">{names[key]}</span>
           <span className="font-medium">{invoice.invoice_number ?? "No number"}</span>
           <span className="block text-sm text-muted">{invoice.supplier_name}</span>
           <span className="font-mono text-sm">{money(invoice.total, invoice.currency)}</span>
@@ -59,23 +62,26 @@ export function Compare() {
         <>
           <div role="group" aria-label="Show results" className="mb-3 flex flex-wrap gap-2">
             {(Object.keys(results) as Pair["result"][]).map((result) => (
-              <button
-                key={result}
-                type="button"
-                aria-pressed={only === result}
-                onClick={() => set("only", only === result ? "" : result)}
-                className={`flex min-h-11 items-center gap-2 rounded border bg-white px-3 ${only === result ? "border-ink" : "border-line hover:border-muted"}`}
-              >
-                <span className="font-mono text-lg">{pairs.data.filter((p) => p.result === result).length}</span>
+              <Chip key={result} n={pairs.data.filter((p) => p.result === result).length} on={only === result} pick={() => set("only", only === result ? "" : result)}>
                 {results[result].name}
-              </button>
+              </Chip>
             ))}
           </div>
-          <ul aria-label="Results" className="scroller divide-y divide-line panel">
+          <div className="scroller panel">
+            <div aria-hidden className={`sticky top-0 z-10 hidden gap-3 border-b border-line bg-white px-4 py-2 text-sm text-muted md:grid ${COLUMNS}`}>
+              <span>Result</span>
+              <span className="truncate">First: {names.left}</span>
+              <span className="truncate">Second: {names.right}</span>
+              <span className="grid grid-cols-2 gap-3 px-2">
+                <span>In first</span>
+                <span>In second</span>
+              </span>
+            </div>
+            <ul aria-label="Results" className="divide-y divide-line">
             {pairs.data
               .filter((pair) => !only || pair.result === only)
               .map((pair, n) => (
-                <li key={n} className="grid gap-3 px-4 py-3 md:grid-cols-[9rem_1fr_1fr_1.4fr]">
+                <li key={n} className={`grid gap-3 px-4 py-3 ${COLUMNS}`}>
                   <span>
                     <Tag tone={results[pair.result].tone}>{results[pair.result].name}</Tag>
                   </span>
@@ -83,7 +89,7 @@ export function Compare() {
                   <div className={pair.right ? "" : "hidden md:block"}>{link("right", pair)}</div>
                   <dl className="space-y-1">
                     {pair.differences?.map(({ field, left, right }) => {
-                      const show = (value: string | null) => (value == null ? "nothing" : amounts.has(field) ? money(value) : value);
+                      const show = (value: string | null) => (value == null ? "nothing" : amounts.has(field) ? money(value) : field === "invoice_date" ? date(value) : value);
                       return (
                         <div key={field} className="rounded-sm bg-pink-soft px-2 py-1">
                           <dt className="text-sm text-pink-ink">{label(field)}</dt>
@@ -97,12 +103,20 @@ export function Compare() {
                   </dl>
                 </li>
               ))}
-          </ul>
+            </ul>
+          </div>
         </>
       )}
     </>
   );
 }
+
+const useDocument = (id: string) =>
+  useQuery({
+    queryKey: ["documents", id],
+    queryFn: () => ok(client.GET("/api/documents/{document_id}", { params: { path: { document_id: id } } })),
+    enabled: !!id,
+  });
 
 function Picker({ title, value, pick }: { title: string; value: string; pick: (id: string) => void }) {
   const [name, setName] = useState("");
@@ -111,11 +125,7 @@ function Picker({ title, value, pick }: { title: string; value: string; pick: (i
     queryFn: () => ok(client.GET("/api/documents", { params: { query: { status: "done", name, limit: 50 } } })),
     placeholderData: (previous) => previous,
   });
-  const chosen = useQuery({
-    queryKey: ["documents", value],
-    queryFn: () => ok(client.GET("/api/documents/{document_id}", { params: { path: { document_id: value } } })),
-    enabled: !!value,
-  });
+  const chosen = useDocument(value);
   const others = found.data?.items.filter((doc) => doc.id !== value) ?? [];
   return (
     <fieldset className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[1fr_1.5fr]">

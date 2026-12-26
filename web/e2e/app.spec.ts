@@ -16,17 +16,17 @@ test.beforeAll(async ({ browser }) => {
 });
 
 /** Nothing wider than the window, and no accessibility rule broken. */
-async function sound(place: string, width: number) {
-  const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+async function sound(place: string, width: number, on = page) {
+  const spill = await on.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(spill, `${place} at ${width}`).toBeLessThanOrEqual(0);
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await new AxeBuilder({ page: on }).analyze();
   expect.soft(violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 160)}`), `${place} at ${width}`).toEqual([]);
 }
 
 test("introduces itself to visitors on every screen", async () => {
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const place of ["/", "/login"]) {
+    for (const place of ["/", "/login", "/nowhere"]) {
       await page.goto(place);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await sound(place, width);
@@ -72,6 +72,10 @@ test("filters documents by status and name", async () => {
   await page.getByLabel("Status").selectOption("failed");
   await expect(page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("progressbar") })).toHaveCount(1);
   await page.getByLabel("Status").selectOption("");
+  await page.getByRole("button", { name: /To check/ }).click();
+  await expect(row(page, "digital-01.pdf")).toHaveCount(0);
+  await expect(row(page, "fault-total_mismatch.pdf")).toContainText("1 to check");
+  await page.getByRole("button", { name: /To check/ }).click();
   await page.getByLabel("Find by file name").fill("fault");
   await expect(row(page, "bundle-0.pdf")).toHaveCount(0);
   await row(page, "fault-total_mismatch.pdf").getByRole("link").click();
@@ -79,16 +83,20 @@ test("filters documents by status and name", async () => {
 
 test("shows the fault, marks the value on the page, and accepts a correction", async () => {
   const total = page.getByLabel("Total", { exact: true });
-  await expect(page.getByText(/Subtotal, tax and charges come to/)).toBeVisible();
-  await total.focus();
+  const reason = page.getByRole("list", { name: "To check" }).getByRole("button", { name: /Subtotal, tax and charges come to/ });
+  await expect(reason, "the reason shows without scrolling").toBeInViewport({ ratio: 1 });
+  await expect(total).toHaveValue(/^\d{1,3}(,\d{3})+\.\d\d$/);
+  await reason.click();
+  await expect(total).toBeFocused();
+  await expect(total).toHaveValue(/^\d+\.\d\d$/); // no commas in the way while it is typed in
   await expect(page.getByTestId("highlight")).toBeVisible();
   const [subtotal, tax] = await Promise.all(["Subtotal", "Tax"].map((name) => page.getByLabel(name, { exact: true }).inputValue()));
-  const right = (Number(subtotal) + Number(tax)).toFixed(2);
+  const right = [subtotal, tax].reduce((sum, value) => sum + Number(value!.replaceAll(",", "")), 0).toFixed(2);
   await total.fill(right);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Checks passed")).toBeVisible();
   await page.reload();
-  await expect(total).toHaveValue(right);
+  await expect(total).toHaveValue(Number(right).toLocaleString("en", { minimumFractionDigits: 2 }));
   await page.getByText("History").click();
   await expect(page.getByText(/Total changed from/)).toContainText(right);
 });
@@ -117,6 +125,7 @@ test("compares a PDF bundle with an Excel ledger", async () => {
   await page.getByLabel("Second document", { exact: true }).selectOption({ label: "ledger.xlsx (8 invoices)" });
   for (const text of ["2Differs", "1Only in first", "1Only in second", "5Match"])
     await expect(page.getByRole("group", { name: "Show results" })).toContainText(text);
+  for (const title of ["First: bundle-0.pdf", "Second: ledger.xlsx"]) await expect(page.getByText(title)).toBeVisible();
   await page.getByRole("button", { name: /Differs/ }).click();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
 });
@@ -134,6 +143,20 @@ test("finds invoices by meaning, by number and by filter", async () => {
   await page.getByLabel("Currency").fill("JPY");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByText("No invoice matches")).toBeVisible();
+});
+
+test("folds the filters and keeps every total on the screen of a phone", async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/invoices");
+  await expect(page.getByLabel("Currency")).toBeHidden();
+  const total = await page.getByRole("row").nth(1).getByRole("cell").filter({ hasText: /\d\.\d\d/ }).boundingBox();
+  expect(total!.x + total!.width).toBeLessThanOrEqual(375);
+  expect(total!.y).toBeLessThan(400);
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByLabel("Currency").fill("JPY");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("button", { name: "Filters (1)" })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
 });
 
 test("marks the cell a value came from", async () => {
@@ -183,6 +206,18 @@ test("scrolls the list and leaves the bars and filters where they are", async ()
   const strip = await page.getByRole("navigation", { name: "Invoices in this document" }).boundingBox();
   const form = await page.locator("form", { has: page.getByLabel("Invoice number") }).boundingBox();
   expect(form!.y).toBeGreaterThanOrEqual(strip!.y + strip!.height); // the strip once lay over the form
+});
+
+test("says so when a document does not exist", async () => {
+  const other = await page.context().newPage(); // the browser logs the missing answer as an error, which is right here
+  for (const id of ["00000000-0000-4000-8000-000000000000", "not-an-id"]) {
+    await other.goto(`/documents/${id}`);
+    await expect(other.getByRole("heading", { name: "This document does not exist." })).toBeVisible();
+  }
+  await sound("a missing document", 1280, other);
+  await other.getByRole("link", { name: "Go to documents" }).click();
+  await expect(other.getByRole("heading", { name: "Documents" })).toBeVisible();
+  await other.close();
 });
 
 test("signs out", async () => {

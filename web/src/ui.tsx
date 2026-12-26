@@ -1,7 +1,7 @@
 import { AlertTriangle, Check, CircleAlert } from "lucide-react";
 import type { ButtonHTMLAttributes, PointerEvent, ReactNode } from "react";
 import { Link } from "wouter";
-import type { Issue } from "./api";
+import type { Invoice, Issue } from "./api";
 
 const looks = {
   primary: "bg-ink text-white shadow-key hover:bg-link",
@@ -49,6 +49,7 @@ export function Button({
 const tones = {
   good: "bg-green-soft text-green",
   look: "bg-canary text-ink",
+  review: "bg-pink text-ink",
   bad: "bg-pink-soft text-pink-ink",
   quiet: "bg-desk text-muted",
 };
@@ -61,14 +62,35 @@ export const Tag = ({ tone, children }: { tone: Tone; children: ReactNode }) => 
   </span>
 );
 
-export const IssueNote = ({ issue }: { issue: Issue }) => {
+export const InvoiceTag = ({ invoice }: { invoice: Invoice }) =>
+  invoice.needs_review ? <Tag tone="review">Needs review</Tag> : <Tag tone="good">{invoice.reviewed_at ? "Approved" : "Checks passed"}</Tag>;
+
+/** Pink waits for a person, canary passed with a remark, green is clean or approved. */
+export const edge = ({ needs_review, reviewed_at, issues }: Invoice) =>
+  needs_review ? "border-pink" : issues.length && !reviewed_at ? "border-canary" : "border-green";
+
+/** A result with its number, which narrows the list to it. */
+export const Chip = ({ n, on, pick, children }: { n: number; on: boolean; pick: () => void; children: ReactNode }) => (
+  <button
+    type="button"
+    aria-pressed={on}
+    onClick={pick}
+    className={`flex min-h-11 items-center gap-2 rounded border bg-white px-3 lg:min-h-9 ${on ? "border-ink ring ring-ink" : "border-line hover:border-muted"}`}
+  >
+    <span className="font-mono text-lg">{n}</span>
+    {children}
+  </button>
+);
+
+export const IssueNote = ({ issue, children }: { issue: Issue; children?: ReactNode }) => {
   const bad = issue.severity === "error";
   const Icon = bad ? CircleAlert : AlertTriangle;
   return (
-    <p className={`flex gap-2 rounded-sm px-2 py-1 text-sm ${bad ? tones.bad : "bg-canary-soft text-canary-ink"}`}>
+    <span className={`flex gap-2 rounded-sm px-2 py-1 text-sm ${bad ? tones.bad : "bg-canary-soft text-canary-ink"}`}>
       <Icon size={16} className="mt-0.5 shrink-0" aria-hidden />
       {issue.message}
-    </p>
+      {children}
+    </span>
   );
 };
 

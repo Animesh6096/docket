@@ -1,16 +1,36 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { client, ok, proofOf, type Change, type Doc, type Invoice, type LineItem } from "../api";
-import { count, label } from "../format";
-import { Button, ErrorNote, IssueNote, Tag } from "../ui";
+import { amount, count, label } from "../format";
+import { Button, edge, ErrorNote, InvoiceTag, IssueNote } from "../ui";
 import { Clip, type Spot } from "./Viewer";
 
-const NUMBER = String.raw`-?\d+(\.\d+)?`;
+const PLAIN = /^-?\d+(\.\d+)?$/;
 const DETAILS = ["invoice_number", "invoice_date", "supplier_name", "customer_name", "currency"] as const;
 const SUM = ["subtotal", "discount", "shipping", "tax", "total"] as const;
 const LINE = ["description", "quantity", "unit_price", "amount"] as const;
 type Field = (typeof DETAILS)[number] | (typeof SUM)[number];
+type AmountProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value"> & { value: string; currency: string | null; change: (value: string | null) => void };
+
+/** Reads 1,234.50 while it rests and 1234.50 while it is typed in. */
+function Amount({ value, currency, change, className = "", ...rest }: AmountProps) {
+  const [typing, setTyping] = useState(false);
+  return (
+    <input
+      inputMode="decimal"
+      pattern="-?[\d,]+(\.\d+)?"
+      title="A number such as 1234.50"
+      className={`input amount ${className}`}
+      value={typing || !PLAIN.test(value) ? value : amount(value, currency)}
+      onFocus={() => setTyping(true)}
+      onBlur={() => setTyping(false)}
+      onChange={(e) => change(e.target.value.replaceAll(",", "") || null)}
+      {...rest}
+    />
+  );
+}
+
 type Props = { invoice: Invoice; doc: Doc; spot: Spot | null; show: (spot: Spot | null) => void; next?: Invoice; open: (invoice: Invoice) => void };
 
 export function Editor({ invoice, doc, spot, show, next, open }: Props) {
@@ -68,20 +88,44 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
       {...props}
     />
   );
-  const amount = { inputMode: "decimal", pattern: NUMBER, title: "A plain number such as 1234.50", className: "input amount" } as const;
+  const currency = value("currency") as string | null;
+  const errors = invoice.needs_review ? invoice.issues.filter((issue) => issue.severity === "error") : [];
+  const cell = (name: (typeof LINE)[number], n: number, props: { value: string; className: string; "aria-label": string }) => {
+    const change = (to: string | null) => setLines(lines.map((l, at) => (at === n ? { ...l, [name]: to } : l)));
+    if (name === "unit_price" || name === "amount") return <Amount {...props} currency={currency} change={change} />;
+    const quantity = name === "quantity" && ({ inputMode: "decimal", pattern: PLAIN.source.slice(1, -1), title: "A number such as 1.5" } as const);
+    return <input {...props} {...quantity} className={`input px-2 ${quantity ? "amount" : ""}`} onChange={(e) => change(e.target.value || null)} />;
+  };
 
   return (
     <form
       action={() => save.mutate(false)}
       data-unsaved={changed || undefined}
-      className={`border-t-6 bg-white shadow-paper ${invoice.needs_review ? "border-canary" : "border-green"}`}
+      className="border border-line bg-white"
     >
-      <div className="flex flex-wrap items-center gap-3 border-b border-dashed border-muted/60 px-5 py-4">
+      <div className={`-mx-px -mt-px flex flex-wrap items-center gap-3 border-t-6 px-5 py-4 ${edge(invoice)}`}>
         <h2 className="mr-auto text-xl font-semibold">{invoice.invoice_number ?? "Invoice without a number"}</h2>
-        {invoice.needs_review ? <Tag tone="look">Needs review</Tag> : <Tag tone="good">{invoice.reviewed_at ? "Approved" : "Checks passed"}</Tag>}
+        <InvoiceTag invoice={invoice} />
+        {!!errors.length && (
+          <ul aria-label="To check" className="max-h-40 w-full space-y-1 overflow-auto">
+            {errors.map((issue, n) => (
+              <li key={n}>
+                {issue.field ? (
+                  <button type="button" onClick={() => document.getElementById(issue.field!)?.focus()} className="w-full text-left">
+                    <IssueNote issue={issue}>
+                      <span className="ml-auto pl-2 whitespace-nowrap underline">Go to {label(issue.field).toLowerCase()}</span>
+                    </IssueNote>
+                  </button>
+                ) : (
+                  <IssueNote issue={issue} />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      <div className="px-5 py-3">
-        {about(null).map((issue, n) => (
+      <div className="border-t border-dashed border-muted/60 px-5 py-3">
+        {about(null).filter((issue) => !errors.includes(issue)).map((issue, n) => (
           <IssueNote key={n} issue={issue} />
         ))}
         {DETAILS.map((field) =>
@@ -99,7 +143,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
         )}
       </div>
 
-      <div className="border-t border-line px-5 py-3">
+      <div id="line_items" tabIndex={-1} className="scroll-mt-4 border-t border-line px-5 py-3">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">{count(lines.length, "line item")}</h3>
           <Button onClick={() => setLines([...lines, { description: "", quantity: null, unit_price: null, amount: null }])}>
@@ -135,12 +179,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
                     <tr key={n} onFocus={reveal} onMouseEnter={reveal} className={proof?.box && spot?.box === proof.box ? "bg-canary-soft" : ""}>
                       {LINE.map((name) => (
                         <td key={name} className="p-0.5">
-                          <input
-                            aria-label={`${label(name)}, line ${n + 1}`}
-                            {...(name === "description" ? { className: "input px-2" } : { ...amount, className: "input amount px-2" })}
-                            value={line[name] ?? ""}
-                            onChange={(e) => setLines(lines.map((l, at) => (at === n ? { ...l, [name]: e.target.value || null } : l)))}
-                          />
+                          {cell(name, n, { "aria-label": `${label(name)}, line ${n + 1}`, value: String(line[name] ?? ""), className: "px-2" })}
                         </td>
                       ))}
                       <td>
@@ -165,7 +204,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
       <div className="border-t border-line px-5 py-3">
         {SUM.map((field) => (
           <div key={field} className={field === "total" ? "mt-1 border-t border-ink pt-1 font-medium" : ""}>
-            {row(field, text(field, amount))}
+            {row(field, <Amount id={field} value={String(value(field))} currency={currency} change={(to) => setDraft({ ...draft, [field]: to })} />)}
           </div>
         ))}
       </div>
