@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { client, ok } from "../api";
-import { Button, ErrorNote, Logo, Paper } from "../ui";
+import { Button, ErrorNote, Logo } from "../ui";
 
 export function Login() {
   const cache = useQueryClient();
@@ -48,10 +48,8 @@ export function Login() {
           </Button>
         </form>
       </main>
-      <div aria-hidden className="lit hidden place-items-center overflow-hidden [--lamp:50%_45%] lg:grid">
-        <Paper className="w-[78%] [--lean-x:16deg] [--lean-y:-20deg]">
-          <img src="/sample-pdf.webp" alt="" className="relative w-full shadow-paper" />
-        </Paper>
+      <div className="relative hidden bg-ink lg:block">
+        <img src="/desk.webp" alt="" loading="lazy" className="absolute size-full object-cover" />
       </div>
     </div>
   );
