@@ -54,14 +54,17 @@ def _claude_client() -> anthropic.Anthropic:
 def _claude[T: BaseModel](
     client: anthropic.Anthropic, system: str, content: list[str | Image.Image], answer: type[T]
 ) -> tuple[T, dict]:
-    response = client.messages.parse(
-        model=settings.llm_model,
-        max_tokens=16_000,
-        system=system,
-        messages=[{"role": "user", "content": claude_blocks(content)}],
-        output_format=answer,
-        output_config={"effort": "low"},
-    )
+    try:
+        response = client.messages.parse(
+            model=settings.llm_model,
+            max_tokens=16_000,
+            system=system,
+            messages=[{"role": "user", "content": claude_blocks(content)}],
+            output_format=answer,
+            output_config={"effort": "low"},
+        )
+    except ValidationError as error:  # parse() raises on a cut-short answer before its stop reason can be read
+        raise TooLong from error
     if response.stop_reason == "max_tokens":
         raise TooLong
     if response.stop_reason != "end_turn" or response.parsed_output is None:

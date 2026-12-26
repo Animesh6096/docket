@@ -171,6 +171,7 @@ CASES = [
     ("gemini-x", gemini(STOP.STOP, '{"starts": 3}'), llm.Declined),
     ("claude-x", claude("end_turn", Starts(starts=[])), None),
     ("claude-x", claude("max_tokens", None), llm.TooLong),
+    ("claude-x", Mock(**{"messages.parse.side_effect": lambda **_: Starts.model_validate_json("{")}), llm.TooLong),
     ("claude-x", claude("refusal", None), llm.Declined),
 ]
 

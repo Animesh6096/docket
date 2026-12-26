@@ -4,7 +4,7 @@ Last run on 26 December 2026, on an Apple M2 laptop. Repeat it with `make test` 
 
 | Suite | Passed | Failed | Time |
 |---|---:|---:|---:|
-| Backend, against a real PostgreSQL and the real queue | 137 | 0 | 68 s |
+| Backend, against a real PostgreSQL and the real queue | 138 | 0 | 72 s |
 | Browser, the whole app in Chromium | 15 | 0 | 66 s |
 
 Also run by hand on 25 December 2026:
