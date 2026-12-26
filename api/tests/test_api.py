@@ -76,6 +76,9 @@ def test_a_file_that_is_too_large_is_refused(client: TestClient, pdf, monkeypatc
 def test_correcting_a_value_reruns_the_checks_and_is_recorded(client: TestClient, pdf):
     (document,) = process(client, pdf(total=1))
     (invoice,) = invoices(client, document)
+    waiting = client.get("/api/documents?needs_review=true").json()
+    assert [d["id"] for d in waiting["items"]] == [document["id"]]
+    assert (waiting["to_check"], waiting["failed"]) == (1, 0)
     assert invoice["needs_review"] and "total_mismatch" in [i["code"] for i in invoice["issues"]]
     total = f"{float(invoice['subtotal']) + float(invoice['tax']):.2f}"
     fixed = client.patch(f"/api/invoices/{invoice['id']}", json={"total": total}).json()
@@ -89,6 +92,7 @@ def test_approving_keeps_the_issues_but_ends_the_review(client: TestClient, pdf)
     (document,) = process(client, pdf(total=1))
     (invoice,) = invoices(client, document)
     approved = client.patch(f"/api/invoices/{invoice['id']}", json={"approved": True}).json()
+    assert client.get("/api/documents?needs_review=true").json()["total"] == 0
     assert approved["reviewed_at"] and not approved["needs_review"] and approved["issues"]
     answer = client.post(f"/api/documents/{document['id']}/reprocess")
     assert answer.status_code == 409 and "lose their work" in answer.json()["detail"]

@@ -175,6 +175,16 @@
       }
      },
      {
+      "name": "needs_review",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Needs Review"
+      }
+     },
+     {
       "name": "name",
       "in": "query",
       "required": false,
@@ -1189,6 +1199,14 @@
       "type": "integer",
       "title": "Total"
      },
+     "to_check": {
+      "type": "integer",
+      "title": "To Check"
+     },
+     "failed": {
+      "type": "integer",
+      "title": "Failed"
+     },
      "items": {
       "items": {
        "$ref": "#/components/schemas/DocumentOut"
@@ -1200,9 +1218,12 @@
     "type": "object",
     "required": [
      "total",
+     "to_check",
+     "failed",
      "items"
     ],
-    "title": "DocumentList"
+    "title": "DocumentList",
+    "description": "One page of the documents that match. The two counts are of all documents."
    },
    "DocumentOut": {
     "properties": {

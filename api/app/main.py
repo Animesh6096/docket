@@ -135,18 +135,31 @@ def _accept(file: UploadFile, session: Session, email: str) -> Upload:
 def list_documents(
     session: SessionDep,
     status: Status | None = None,
+    needs_review: bool = False,
     name: str | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> DocumentList:
+    waiting = (Document.status == Status.done) & (
+        select(Invoice.id).where(Invoice.document_id == Document.id, col(Invoice.needs_review)).exists()
+        | select(Issue.id).where(Issue.document_id == Document.id, col(Issue.invoice_id).is_(None)).exists()
+    )
+    tally = select(func.count()).select_from(Document)
     query = select(Document)
+    if needs_review:
+        query = query.where(waiting)
     if status:
         query = query.where(Document.status == status)
     if name:
         query = query.where(col(Document.name).icontains(name, autoescape=True))
     total = session.exec(select(func.count()).select_from(query.subquery())).one()
     rows = session.exec(query.order_by(col(Document.created_at).desc()).limit(limit).offset(offset)).all()
-    return DocumentList(total=total, items=_with_progress(session, rows))
+    return DocumentList(
+        total=total,
+        to_check=session.exec(tally.where(waiting)).one(),
+        failed=session.exec(tally.where(Document.status == Status.failed)).one(),
+        items=_with_progress(session, rows),
+    )
 
 
 def _with_progress(session: Session, documents: Sequence[Document]) -> list[DocumentOut]:

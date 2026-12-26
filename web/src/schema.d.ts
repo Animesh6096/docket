@@ -319,10 +319,17 @@ export interface components {
             /** History */
             history: components["schemas"]["EventOut"][];
         };
-        /** DocumentList */
+        /**
+         * DocumentList
+         * @description One page of the documents that match. The two counts are of all documents.
+         */
         DocumentList: {
             /** Total */
             total: number;
+            /** To Check */
+            to_check: number;
+            /** Failed */
+            failed: number;
             /** Items */
             items: components["schemas"]["DocumentOut"][];
         };
@@ -745,6 +752,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components["schemas"]["Status"] | null;
+                needs_review?: boolean;
                 name?: string | null;
                 limit?: number;
                 offset?: number;

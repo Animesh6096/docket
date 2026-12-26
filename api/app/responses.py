@@ -38,7 +38,11 @@ class DocumentOut(BaseModel):
 
 
 class DocumentList(BaseModel):
+    """One page of the documents that match. The two counts are of all documents."""
+
     total: int
+    to_check: int
+    failed: int
     items: list[DocumentOut]
 
 
