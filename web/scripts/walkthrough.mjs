@@ -173,7 +173,7 @@ await cut(async () => {
   await page.waitForFunction(() => !/Working/.test(document.querySelector("main").innerText), null, { timeout: 400_000 });
   await page.request.get(`${base}/api/search?q=frozen+fruit`); // the first search loads its model
 });
-await say("And, done. Yellow means a person should look. The broken files? They tell you why.", async () => {
+await say("And, done. Pink means a person should look. The broken files? They tell you why.", async () => {
   await pause(1.6);
   await zoom(page.getByText("The PDF is password protected."), 1.5);
 });
@@ -232,8 +232,9 @@ await say("This one's interesting. The total is wrong. It doesn't add up, and Do
   await pause(0.4);
   await zoom(field("Total"), 1.7);
 });
+const amount = async (name) => Number((await field(name).inputValue()).replaceAll(",", ""));
 await say("So we fix it, save it, and every check runs again.", async () => {
-  await type(field("Total"), (Number(await field("Subtotal").inputValue()) + Number(await field("Tax").inputValue())).toFixed(2));
+  await type(field("Total"), (await amount("Subtotal") + await amount("Tax")).toFixed(2));
   await click(page.getByRole("button", { name: "Save", exact: true }));
 });
 await page.getByText("Checks passed").waitFor();
@@ -247,7 +248,7 @@ await say("The old value, the new value, and who changed it. All on record.", as
 await say("Here's the same invoice, sent again as a photo. Caught, as a duplicate.", async () => {
   await go("Documents");
   await click(row("resent.jpg"));
-  await zoom(page.getByText(/^Same supplier and number/), 1.7);
+  await zoom(page.getByText(/^Same supplier and number/).first(), 1.7);
 });
 
 await say("Now, a PDF against an Excel ledger. One total differs, one date differs, and each side is missing an invoice.", async () => {

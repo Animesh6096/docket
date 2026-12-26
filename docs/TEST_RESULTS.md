@@ -1,13 +1,13 @@
 # Test results
 
-Last run on 25 December 2026, on an Apple M2 laptop. Repeat it with `make test` and `make e2e`.
+Last run on 26 December 2026, on an Apple M2 laptop. Repeat it with `make test` and `make e2e`.
 
 | Suite | Passed | Failed | Time |
 |---|---:|---:|---:|
-| Backend, against a real PostgreSQL and the real queue | 137 | 0 | 77 s |
-| Browser, the whole app in Chromium | 13 | 0 | 59 s |
+| Backend, against a real PostgreSQL and the real queue | 137 | 0 | 64 s |
+| Browser, the whole app in Chromium | 15 | 0 | 54 s |
 
-Also run by hand on the same day:
+Also run by hand on 25 December 2026:
 
 | Check | Result |
 |---|---|
@@ -112,6 +112,7 @@ pages at once.
 
 ## Browser tests
 
+- Introduces itself to visitors on every screen
 - Signs in, and says when the password is wrong
 - Uploads many files, refuses the broken one and shows progress to the end
 - Filters documents by status and name
@@ -120,6 +121,9 @@ pages at once.
 - Asks before unsaved changes are dropped
 - Compares a PDF bundle with an Excel ledger
 - Finds invoices by meaning, by number and by filter
+- Folds the filters and keeps every total on the screen of a phone
 - Marks the cell a value came from
 - Every page fits every screen and passes the accessibility rules
+- Scrolls the list and leaves the bars and filters where they are
+- Says so when a document does not exist
 - Signs out

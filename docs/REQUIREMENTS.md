@@ -19,7 +19,7 @@ Where each requirement of the assessment is met and what shows it. File names le
 | Background processing | `tasks.py`, a queue in PostgreSQL | Jobs of a crashed worker are picked up |
 | **5. Database.** Metadata, text, results, errors, history | `documents`, `pages`, `invoices`, `issues`, `events` | [Schema](ARCHITECTURE.md) |
 | Keyword filters and semantic search | `search.py` | Search by word, meaning and filter |
-| **6. Interface.** Upload, progress, inspect, errors, correct, search | `web/src/pages` | 13 browser tests |
+| **6. Interface.** Upload, progress, inspect, errors, correct, search | `web/src/pages` | 15 browser tests |
 | **7. Tests** of processing, OCR, sheets, AI, validation, API and failures | `api/tests`, `web/e2e` | [Test results](TEST_RESULTS.md) |
 | Evaluation on labelled data: accuracy, time, success and failure rate | `api/evals` | [Evaluation](EVALUATION.md) |
 | **Scenario.** PDF with PDF, PDF with Excel cross-checks | `compare.py`, the Compare screen | PDF against Excel |
