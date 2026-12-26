@@ -1,5 +1,6 @@
 import hashlib
 import io
+import mimetypes
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -44,6 +45,9 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
 }
+# Python 3.12 does not know these two, and "nosniff" tells browsers not to guess.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("font/woff2", ".woff2")
 
 
 @asynccontextmanager
