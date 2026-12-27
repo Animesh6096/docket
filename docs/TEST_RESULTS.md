@@ -1,11 +1,11 @@
 # Test results
 
-Last run on 26 December 2026, on an Apple M2 laptop. Repeat it with `make test` and `make e2e`.
+Last run on 28 December 2026, on an Apple M2 laptop. Repeat it with `make test` and `make e2e`.
 
 | Suite | Passed | Failed | Time |
 |---|---:|---:|---:|
-| Backend, against a real PostgreSQL and the real queue | 138 | 0 | 72 s |
-| Browser, the whole app in Chromium | 15 | 0 | 66 s |
+| Backend, against a real PostgreSQL and the real queue | 138 | 0 | 63 s |
+| Browser, the whole app in Chromium | 15 | 0 | 60 s |
 
 Also run by hand on 25 December 2026:
 
@@ -15,6 +15,7 @@ Also run by hand on 25 December 2026:
 | The same files through `docker compose`, no AI, 1.9 GB of memory, `OCR_WORKERS=1` | 50 done, 6 refused, 28 s. One bad scan gave no invoice, as the built-in rules cannot read it |
 | 9 sample files through `docker compose` with Gemini | 8 done, the locked one refused, 13 s |
 | 6 Bangladeshi files through `docker compose`, no AI | All done in 10 s, every total right, found by Bangla word and by number. One scan lost the first letter of its number |
+| `docker compose up --build` in a fresh clone, built without any cache, no AI key, `OCR_WORKERS=1` (27 December) | Built in 79 s. 9 sample files: 7 done with 34 invoices, 2 broken ones refused, 71 s |
 | Every step of the README without Docker, in a fresh clone | Works, all tests pass there too |
 | The same, with four pages read at once | Failed: out of memory. Four scans were given up. The default is now two, and the README states the memory needed |
 | Worker killed (`kill -9`) with 8 jobs running | No file lost, all finished in 65 s |
@@ -52,7 +53,7 @@ pages at once.
 - Locate needs the exact digits
 - Locate tells Bangla words apart
 
-**AI extraction, both providers** (`test_extract.py`, 21)
+**AI extraction, both providers** (`test_extract.py`, 24)
 
 - Values become numbers with their place on the page
 - An invented value has no place
@@ -67,7 +68,9 @@ pages at once.
 - Split skips pages that are not invoices
 - Rules read an invoice without any model
 - A table heading is not the label of a total
-- Both providers behave the same (7 cases)
+- Rules read a shop receipt with few labels
+- Rules read a paid web order
+- Both providers behave the same (8 cases)
 - The model name picks the key
 
 **Validation and comparison** (`test_checks.py`, 17)

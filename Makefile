@@ -1,4 +1,4 @@
-.PHONY: setup dev test e2e eval
+.PHONY: setup dev test e2e eval types
 
 setup: ## Install everything and prepare the database that DATABASE_URL points at
 	cd api && uv sync && uv run alembic upgrade head
@@ -19,3 +19,7 @@ e2e: ## The whole app in a real browser
 
 eval: ## Accuracy on the labelled files. Add ARGS="--extractor api" to measure the model
 	cd api && uv run python -m evals.samples && uv run python -m evals.run synthetic $(ARGS)
+
+types: ## Rewrite the interface's types after a change to the API
+	cd api && uv run python -c "import json; from app.main import app; open('../web/openapi.json', 'w').write(json.dumps(app.openapi(), indent=1) + '\\n')"
+	cd web && npm run types

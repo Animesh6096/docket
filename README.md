@@ -17,28 +17,54 @@ doubtful ones to a person.
 | **Compares** | Any two documents: PDF with PDF, PDF with Excel |
 | **Finds** | By field, by word and by meaning, in one query |
 
+Measured, not estimated ([how](docs/EVALUATION.md)):
+
+| | |
+|---|---|
+| 74 public scanned invoices, labelled by someone else | **99.6%** of fields correct with Gemini 3.5 Flash-Lite, no value invented |
+| 35 Bangladeshi files, drawn by code | **98.2%** of fields correct, every invoice with a wrong field stopped for review |
+| Invoices with one planted fault each | 6 of 6 caught |
+| One PDF of 1,000 pages, one worker on a laptop, built-in rules | 57 s digital, 16 minutes scanned, no page lost |
+
+Built with Python 3.12 and FastAPI, PostgreSQL 17 with pgvector for data, search **and** the job queue, RapidOCR and
+Tesseract, Gemini or Claude, and React 19. That is two processes and one database.
+
+## Documents
+
 - [The brief, point by point](docs/REQUIREMENTS.md)
 - [Architecture and database schema](docs/ARCHITECTURE.md)
 - [Evaluation: accuracy, speed, failures](docs/EVALUATION.md)
 - [Test results](docs/TEST_RESULTS.md)
+- [How it was built, what went wrong, and how to change it](docs/DEVELOPMENT.md)
 - [Use of AI, prompts included](docs/AI_DISCLOSURE.md)
-- [Walkthrough video, under two minutes, narrated](docs/walkthrough.mp4)
-- [The plan it was built from](docs/PLAN.md)
 
 ## Run it
 
-With Docker:
+### With Docker
 
 ```bash
-cp .env.example .env    # then fill in the empty values
+cp .env.example .env
+```
+
+Fill in `SECRET_KEY`, `POSTGRES_PASSWORD` and `ADMIN_PASSWORD` in `.env`. A model key is optional: without one the
+built-in rules do the reading. Then:
+
+```bash
 docker compose up --build
 ```
 
 Open <http://localhost:8000> and sign in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` you chose.
-The API documentation is at <http://localhost:8000/api/docs>. Give Docker at least 3 GB of memory. With less, set
-`OCR_WORKERS=1` in `.env`: poor scans need up to 0.8 GB each while they are read.
+The API documentation is at <http://localhost:8000/api/docs>.
 
-Without Docker you need [uv](https://docs.astral.sh/uv/), Node 24 and PostgreSQL 17 with
+- **Memory:** give Docker at least 3 GB. With less, set `OCR_WORKERS=1` in `.env`: poor scans need up to 0.8 GB each
+  while they are read.
+- **Ports:** 8000 and 5432 must be free, on this computer only. Another PostgreSQL on 5432 has to be stopped first, or
+  the port changed in `compose.yaml`.
+- **Your data** is in two Docker volumes and survives `docker compose down`. Adding `-v` deletes it.
+
+### Without Docker
+
+You need [uv](https://docs.astral.sh/uv/), Node 24 and PostgreSQL 17 with
 [pgvector](https://github.com/pgvector/pgvector). Create the role and both databases as a superuser. The second one is
 only for the tests:
 
@@ -47,7 +73,7 @@ psql -d postgres -c "CREATE ROLE docintel LOGIN PASSWORD 'choose-one'"
 for db in docintel docintel_test; do createdb -O docintel $db && psql -d $db -c "CREATE EXTENSION vector"; done
 ```
 
-Put that password in `DATABASE_URL` in `.env`, then:
+Copy `.env.example` to `.env`, fill it in, and put that password in `DATABASE_URL`. Then:
 
 ```bash
 make setup
@@ -63,6 +89,22 @@ make dev                # http://localhost:5173
 | `rules` | None. Built-in pattern matching, good enough to try the app offline |
 
 The top bar shows which one is reading. Spreadsheets with recognisable columns never go to a model at all.
+
+### Settings
+
+Read from `.env`. The first three have no default. The [complete list](api/app/config.py) is in the code.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `SECRET_KEY` | | Signs the session cookie. At least 32 characters |
+| `ADMIN_PASSWORD` | | For the first account, at least 12 characters. Used once: a later change here does nothing |
+| `POSTGRES_PASSWORD` | | For the database in Docker |
+| `ADMIN_EMAIL` | `admin@example.com` in `.env.example` | The first account |
+| `LLM_MODEL` | `claude-opus-5-6` | See above |
+| `OCR_WORKERS` | 2 | Pages one worker reads at once |
+| `AI_WORKERS` | 12 | Requests to the model one worker keeps open at once. Lower it if the provider refuses some |
+| `MAX_FILE_MB`, `MAX_PAGES` | 500, 5000 | The largest upload that is accepted |
+| `HTTPS_ONLY` | false | Set to true behind TLS |
 
 ### Files to try
 
@@ -83,6 +125,7 @@ uv run python -m evals.bangla               # 35 Bangladeshi files in evals/data
 make test               # lint, types, backend tests
 make e2e                # the whole app in a real browser, with accessibility rules at four screen widths
 make eval               # accuracy on the labelled files
+make types              # rewrite the interface's types after a change to the API
 ```
 
 The backend tests run against a real PostgreSQL and the real queue, in the separate database `docintel_test`. Only the
@@ -95,19 +138,20 @@ Every route needs the session cookie from `POST /api/login`, except login, logou
 | Route | What it does |
 |---|---|
 | `POST /api/documents` | Upload any number of files. Answers `202` at once, with a result per file |
-| `GET /api/documents` | List with status and progress. Filter by `status` and `name` |
+| `GET /api/documents` | List with status and progress. Filter by `status`, `name` and `needs_review` |
 | `GET /api/documents/{id}` | Progress, problems and full history |
 | `POST /api/documents/{id}/reprocess` | Retry what failed, or start over if nothing did |
 | `GET /api/documents/{id}/pages/{n}` and `/image` | Text with positions, and the page as a picture |
 | `GET /api/invoices` | Structured results. Filter by supplier, number, date, total, currency, review state |
+| `GET /api/invoices/{id}` | One invoice, with the place each value was printed and what the checks found |
 | `PATCH /api/invoices/{id}` | Correct values or approve. All checks run again |
 | `GET /api/search?q=` | Keyword and semantic search, with the same filters |
 | `GET /api/compare?left=&right=` | Cross-check two documents |
 
 ## Security
 
-- Passwords are hashed with Argon2. Sessions are signed, HTTP-only, same-site cookies. Ten failed sign-ins from one
-  address lock it out for five minutes.
+- Passwords are hashed with Argon2. Sessions are signed, HTTP-only, same-site cookies that last 12 hours. Ten failed
+  sign-ins from one address lock it out for five minutes.
 - Uploads are identified by content, not by name, limited in size and pages, stored under their hash, and never served
   back as files. Zip bombs and oversized images are refused.
 - Document text is untrusted. The model gets no tools, its answer can only be an invoice, and every value has to be
@@ -126,6 +170,8 @@ Every route needs the session cookie from `POST /api/login`, except login, logou
 ## Known limits
 
 - One role: everyone who signs in can do everything. The first account comes from `.env`; there is no screen to add more.
+- Documents cannot be deleted yet. What to add before real use is listed in
+  [DEVELOPMENT.md](docs/DEVELOPMENT.md#before-real-use).
 - Failed sign-ins are counted per API process, so several API replicas each keep their own count.
 - Files live on a disk that the API and the workers share. Workers on several machines need a network volume.
 - The embedding model is English. Keyword search works in any language, and Bangla searches use only that.
