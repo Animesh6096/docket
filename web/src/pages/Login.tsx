@@ -48,7 +48,7 @@ export function Login() {
           </Button>
         </form>
       </main>
-      <div className="relative hidden bg-ink lg:block">
+      <div className="relative m-3 hidden overflow-hidden rounded-2xl bg-ink lg:block">
         <img src="/desk.webp" alt="" loading="lazy" className="absolute size-full object-cover" />
       </div>
     </div>

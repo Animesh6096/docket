@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { client, ok, pageImage, type Box, type Doc } from "../api";
+import { Tip } from "../popups";
 import { Button, ErrorNote, Loading } from "../ui";
 
 export type Spot = { page: number; box: Box | null };
@@ -14,11 +15,13 @@ export function Viewer({ doc, page, spot, go }: Props) {
   const last = doc.page_count ?? 1;
   const sheet = isSheet(doc);
   return (
-    <section aria-label="Page viewer" className="flex flex-col panel lg:pane:h-full">
-      <div className="flex items-center gap-1 border-b border-line p-1.5">
-        <Button aria-label="Previous page" className="border-transparent shadow-none! px-2.5" disabled={page <= 1} onClick={() => go(page - 1)}>
-          <ChevronLeft size={18} aria-hidden />
-        </Button>
+    <section aria-label="Page viewer" className="flex flex-col overflow-hidden panel lg:pane:h-full">
+      <div className="flex items-center gap-1 border-b border-line bg-head p-1.5">
+        <Tip text="Previous page">
+          <Button aria-label="Previous page" look="ghost" className="px-2.5" disabled={page <= 1} onClick={() => go(page - 1)}>
+            <ChevronLeft size={18} aria-hidden />
+          </Button>
+        </Tip>
         <form key={page} action={(form) => go(Math.min(last, Math.max(1, Number(form.get("page")) || 1)))}>
           <label className="flex items-center gap-2 whitespace-nowrap">
             Page
@@ -26,11 +29,13 @@ export function Viewer({ doc, page, spot, go }: Props) {
             of {last}
           </label>
         </form>
-        <Button aria-label="Next page" className="border-transparent shadow-none! px-2.5" disabled={page >= last} onClick={() => go(page + 1)}>
-          <ChevronRight size={18} aria-hidden />
-        </Button>
+        <Tip text="Next page">
+          <Button aria-label="Next page" look="ghost" className="px-2.5" disabled={page >= last} onClick={() => go(page + 1)}>
+            <ChevronRight size={18} aria-hidden />
+          </Button>
+        </Tip>
         {!sheet && (
-          <Button className="ml-auto border-transparent shadow-none! px-2.5" aria-pressed={zoom > 1} onClick={() => setZoom(zoom > 1 ? 1 : 1.8)}>
+          <Button look="ghost" className="ml-auto px-2.5" aria-pressed={zoom > 1} onClick={() => setZoom(zoom > 1 ? 1 : 1.8)}>
             {zoom > 1 ? <ZoomOut size={18} aria-hidden /> : <ZoomIn size={18} aria-hidden />}
             {zoom > 1 ? "Fit" : "Zoom"}
           </Button>

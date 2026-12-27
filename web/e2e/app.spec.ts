@@ -3,6 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 const files = (...names: string[]) => names.map((name) => `test-results/samples/${name}`);
 const row = (page: Page, name: string) => page.getByRole("listitem").filter({ hasText: name });
+const choose = async (list: string, option: string) => {
+  await page.getByRole("combobox", { name: list }).click();
+  await page.getByRole("option", { name: option }).click();
+};
 
 let page: Page;
 const complaints: string[] = [];
@@ -72,9 +76,9 @@ test("uploads many files, refuses the broken one and shows progress to the end",
 });
 
 test("filters documents by status and name", async () => {
-  await page.getByLabel("Status").selectOption("failed");
+  await choose("Status", "Failed");
   await expect(page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("progressbar") })).toHaveCount(1);
-  await page.getByLabel("Status").selectOption("");
+  await choose("Status", "Any status");
   await page.getByRole("button", { name: /To check/ }).click();
   await expect(row(page, "digital-01.pdf")).toHaveCount(0);
   await expect(row(page, "fault-total_mismatch.pdf")).toContainText("1 to check");
@@ -115,22 +119,31 @@ test("asks before unsaved changes are dropped", async () => {
   await page.getByRole("link", { name: "Documents", exact: true }).click();
   await row(page, "bundle-0.pdf").getByRole("link").click();
   await page.getByRole("textbox", { name: "Customer name" }).fill("Someone else");
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await page.getByRole("navigation", { name: "Invoices in this document" }).getByRole("button").last().click();
+  const other = page.getByRole("navigation", { name: "Invoices in this document" }).getByRole("button").last();
+  await other.click();
+  await expect(page.getByRole("alertdialog", { name: "Leave without saving?" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep editing" }).click();
   await expect(page.getByRole("textbox", { name: "Customer name" })).toHaveValue("Someone else");
-  await page.reload();
+  await other.click();
+  await page.getByRole("button", { name: "Leave" }).click();
+  await expect(other).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("textbox", { name: "Customer name" })).not.toHaveValue("Someone else");
 });
 
 test("compares a PDF bundle with an Excel ledger", async () => {
   await page.getByRole("link", { name: "Compare", exact: true }).click();
-  await page.getByLabel("Find first document by name").fill("bundle");
-  await page.getByLabel("First document", { exact: true }).selectOption({ label: "bundle-0.pdf (8 invoices)" });
-  await page.getByLabel("Second document", { exact: true }).selectOption({ label: "ledger.xlsx (8 invoices)" });
+  await page.getByRole("combobox", { name: /^First document/ }).click();
+  await page.getByLabel("Find first document by name").last().fill("bundle");
+  await expect(page.getByRole("option")).toHaveCount(1); // the server has searched
+  await page.getByRole("option", { name: /bundle-0.pdf.*8 invoices/ }).click();
+  await choose("Second document", "ledger.xlsx");
   for (const text of ["2Differs", "1Only in first", "1Only in second", "5Match"])
     await expect(page.getByRole("group", { name: "Show results" })).toContainText(text);
   for (const title of ["First: bundle-0.pdf", "Second: ledger.xlsx"]) await expect(page.getByText(title)).toBeVisible();
   await page.getByRole("button", { name: /Differs/ }).click();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Swap the two documents" }).click();
+  await expect(page.getByText("First: ledger.xlsx")).toBeVisible();
 });
 
 test("finds invoices by meaning, by number and by filter", async () => {
@@ -143,9 +156,12 @@ test("finds invoices by meaning, by number and by filter", async () => {
   await box.press("Enter");
   await expect(page.locator("mark").first()).toBeVisible();
   await page.getByRole("button", { name: "Clear" }).click();
+  await page.getByRole("button", { name: "Filters" }).click();
   await page.getByLabel("Currency").fill("JPY");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("No invoice matches")).toBeVisible();
+  await page.getByRole("button", { name: "Remove currency" }).click();
+  await expect(page.getByRole("row").nth(1)).toBeVisible();
 });
 
 test("folds the filters and keeps every total on the screen of a phone", async () => {
@@ -156,8 +172,10 @@ test("folds the filters and keeps every total on the screen of a phone", async (
   expect(total!.x + total!.width).toBeLessThanOrEqual(375);
   expect(total!.y).toBeLessThan(400);
   await page.getByRole("button", { name: "Filters" }).click();
+  await expect(page.getByRole("dialog", { name: "Filters" })).toHaveCSS("opacity", "1"); // faded in, so contrast can be measured
+  await sound("the open filters", 375);
   await page.getByLabel("Currency").fill("JPY");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByRole("button", { name: "Filters (1)" })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
 });
@@ -228,7 +246,8 @@ test("signs out", async () => {
   await expect(page).toHaveURL(/\/documents$/);
   await page.goto("/"); // the landing page stays open to people who are signed in
   await page.getByRole("link", { name: "Open documents" }).last().click();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   expect(complaints).toEqual([]);
 });

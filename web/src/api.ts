@@ -3,6 +3,7 @@ import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
 export type Doc = Schemas["DocumentOut"];
+export type DocumentList = Schemas["DocumentList"];
 export type DocDetail = Schemas["DocumentDetail"];
 export type Invoice = Schemas["InvoiceOut"];
 export type Change = Schemas["InvoiceChange"];

@@ -1,15 +1,18 @@
-import { AlertTriangle, Check, CircleAlert } from "lucide-react";
+import { AlertTriangle, Check, CircleAlert, type LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, PointerEvent, ReactNode } from "react";
 import { Link } from "wouter";
 import type { Invoice, Issue } from "./api";
+import { amount } from "./format";
 
 const looks = {
   primary: "bg-ink text-white shadow-key hover:bg-link",
   plain: "border border-line bg-white shadow-panel hover:border-muted",
   bright: "bg-canary text-ink shadow-key hover:bg-white",
+  danger: "bg-pink-ink text-white shadow-key hover:bg-ink",
+  ghost: "hover:bg-desk aria-pressed:bg-desk",
 };
 export const button = (look: keyof typeof looks, className = "") =>
-  `inline-flex min-h-11 items-center justify-center gap-2 rounded px-4 font-medium whitespace-nowrap transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9 ${looks[look]} ${className}`;
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium whitespace-nowrap transition duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9 ${looks[look]} ${className}`;
 
 export const Logo = ({ to = "/", className = "" }: { to?: string; className?: string }) => (
   <Link href={to} className={`flex items-center gap-2.5 py-2 text-xl font-semibold tracking-tight ${className}`}>
@@ -56,8 +59,8 @@ const tones = {
 export type Tone = keyof typeof tones;
 
 export const Tag = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
-  <span className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-sm font-medium whitespace-nowrap ${tones[tone]}`}>
-    {tone === "good" && <Check size={14} aria-hidden />}
+  <span className={`inline-flex items-center gap-1.5 rounded-full align-middle px-2.5 py-0.5 text-sm font-medium whitespace-nowrap ${tones[tone]}`}>
+    {tone === "good" ? <Check size={14} aria-hidden /> : <span aria-hidden className="size-1.5 rounded-full bg-current" />}
     {children}
   </span>
 );
@@ -75,18 +78,26 @@ export const Chip = ({ n, on, pick, children }: { n: number; on: boolean; pick: 
     type="button"
     aria-pressed={on}
     onClick={pick}
-    className={`flex min-h-11 items-center gap-2 rounded border bg-white px-3 lg:min-h-9 ${on ? "border-ink ring ring-ink" : "border-line hover:border-muted"}`}
+    className={`flex min-h-11 items-center gap-2 rounded-full border py-1 pr-4 pl-1.5 transition-colors lg:min-h-9 ${on ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-muted"}`}
   >
-    <span className="font-mono text-lg">{n}</span>
+    <span className={`min-w-7 rounded-full px-2 text-center font-mono ${on ? "bg-white/20" : "bg-desk"}`}>{n}</span>
     {children}
   </button>
 );
+
+/** An amount that lines up with the ones above it, its currency kept in the background. */
+export const Money = ({ value, currency }: { value: string | null; currency: string | null }) =>
+  value != null && (
+    <span className="amount whitespace-nowrap">
+      {amount(value, currency)} <span className="text-[0.8em] text-muted">{currency}</span>
+    </span>
+  );
 
 export const IssueNote = ({ issue, children }: { issue: Issue; children?: ReactNode }) => {
   const bad = issue.severity === "error";
   const Icon = bad ? CircleAlert : AlertTriangle;
   return (
-    <span className={`flex gap-2 rounded-sm px-2 py-1 text-sm ${bad ? tones.bad : "bg-canary-soft text-canary-ink"}`}>
+    <span className={`flex gap-2 rounded-md px-2.5 py-1.5 text-sm ${bad ? tones.bad : "bg-canary-soft text-canary-ink"}`}>
       <Icon size={16} className="mt-0.5 shrink-0" aria-hidden />
       {issue.message}
       {children}
@@ -96,29 +107,44 @@ export const IssueNote = ({ issue, children }: { issue: Issue; children?: ReactN
 
 export const ErrorNote = ({ error }: { error: Error | null }) =>
   error && (
-    <p role="alert" className="rounded-sm bg-pink-soft px-3 py-2 text-pink-ink">
+    <p role="alert" className="rounded-lg bg-pink-soft px-3 py-2 text-pink-ink">
       {error.message}
     </p>
   );
 
-export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => (
-  <div className="rounded border border-dashed border-line bg-white px-6 py-12 text-center">
-    <p className="text-lg font-semibold">{title}</p>
-    {children && <div className="mx-auto mt-1 max-w-prose text-muted">{children}</div>}
+/** Nothing here yet: an icon on the three copies of the invoice book, and what to do about it. */
+export const Empty = ({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children?: ReactNode }) => (
+  <div className="grid place-items-center px-6 py-14 text-center panel">
+    <span aria-hidden className="relative mb-6 grid h-16 w-13 place-items-center rounded-md border border-line bg-white shadow-panel before:absolute before:inset-0 before:-z-1 before:translate-x-1.5 before:rotate-10 before:rounded-md before:bg-canary after:absolute after:inset-0 after:-z-1 after:-translate-x-1.5 after:-rotate-10 after:rounded-md after:bg-pink isolate">
+      <span className="absolute inset-0 rounded-md bg-white" />
+      <Icon size={24} className="relative" />
+    </span>
+    <p className="text-xl font-semibold">{title}</p>
+    {children && <div className="mt-1.5 max-w-prose text-muted">{children}</div>}
   </div>
 );
 
-export const Loading = () => (
-  <p role="status" className="animate-[working_1.2s_infinite] py-12 text-center text-muted">
-    Loading
-  </p>
+/** The shape of what is coming, so nothing jumps when it arrives. */
+export const Loading = ({ rows = 0 }: { rows?: number }) => (
+  <div role="status" className={rows ? "divide-y divide-line overflow-hidden panel" : "py-12 text-center text-muted"}>
+    <span className={rows ? "sr-only" : "animate-[working_1.2s_infinite]"}>Loading</span>
+    {Array.from({ length: rows }, (_, n) => (
+      <div key={n} aria-hidden className="flex animate-[working_1.2s_infinite] items-center gap-4 px-4 py-3">
+        <span className="h-10 w-9 rounded bg-desk" />
+        <span className="h-3 w-1/4 rounded-full bg-desk" />
+        <span className="ml-auto h-3 w-1/6 rounded-full bg-desk" />
+      </div>
+    ))}
+  </div>
 );
 
 export function Pager({ total, limit, offset, go }: { total: number; limit: number; offset: number; go: (n: number) => void }) {
   if (total <= limit) return null;
   return (
-    <nav aria-label="Pages of results" className="flex items-center justify-end gap-3 pt-3 text-muted">
-      {offset + 1} to {Math.min(offset + limit, total)} of {total.toLocaleString("en")}
+    <nav aria-label="Pages of results" className="flex items-center justify-end gap-2 pt-3 text-muted">
+      <span className="mr-auto">
+        {offset + 1} to {Math.min(offset + limit, total)} of {total.toLocaleString("en")}
+      </span>
       <Button disabled={!offset} onClick={() => go(offset - limit)}>
         Previous
       </Button>

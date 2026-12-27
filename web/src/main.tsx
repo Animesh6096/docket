@@ -1,3 +1,6 @@
+import { CSPProvider } from "@base-ui/react/csp-provider";
+import { Menu } from "@base-ui/react/menu";
+import { Tooltip } from "@base-ui/react/tooltip";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileStack, GitCompareArrows, LogOut, ReceiptText } from "lucide-react";
 import { StrictMode, type ReactNode } from "react";
@@ -12,6 +15,7 @@ import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
 import { Workspace } from "./pages/Workspace";
+import { Toaster } from "./popups";
 import { ErrorNote, Loading, Logo } from "./ui";
 
 const queries = new QueryClient({
@@ -30,6 +34,35 @@ const places = [
   { to: "/compare", name: "Compare", icon: GitCompareArrows },
 ];
 
+/** Who is signed in, what reads the documents, and the way out. */
+const Account = ({ me, leave }: { me: Me; leave: () => void }) => (
+  <Menu.Root>
+    <span className="ml-auto hidden text-sm text-white/75 lg:block">
+      Reading with <span className="font-mono">{me.extractor}</span>
+    </span>
+    <Menu.Trigger
+      aria-label={`Account of ${me.email}`}
+      className="grid size-11 place-items-center rounded-full bg-canary bg-clip-content p-1 text-base font-semibold text-ink uppercase transition hover:brightness-105 data-popup-open:ring-3 data-popup-open:ring-white/30 max-lg:ml-auto lg:size-10 lg:p-0.5"
+    >
+      {me.email[0]}
+    </Menu.Trigger>
+    <Menu.Portal>
+      <Menu.Positioner sideOffset={8} align="end" className="z-30">
+        <Menu.Popup className="pop w-64 p-1">
+          <div className="border-b border-line px-3 py-2.5">
+            <p className="truncate font-medium">{me.email}</p>
+            <p className="text-sm text-muted">Reading with {me.extractor}</p>
+          </div>
+          <Menu.Item onClick={leave} className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-3 outline-none data-highlighted:bg-desk lg:min-h-9">
+            <LogOut size={16} aria-hidden />
+            Sign out
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Positioner>
+    </Menu.Portal>
+  </Menu.Root>
+);
+
 function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const cache = useQueryClient();
   const [path] = useLocation();
@@ -39,16 +72,16 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
       <a href="#main" className="sr-only z-20 bg-white p-3 focus:not-sr-only focus:absolute">
         Skip to content
       </a>
-      <header className="lit z-10 shrink-0 text-white shadow-paper [--lamp:0%_0%]">
-        <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-8 px-4 lg:px-6">
+      <header className="lit z-10 shrink-0 text-white shadow-panel [--lamp:0%_0%]">
+        <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-6 px-4 lg:px-6">
           <Logo to="/documents" />
-          <nav aria-label="Main" className="order-last flex w-full sm:order-none sm:w-auto">
+          <nav aria-label="Main" className="order-last flex w-full gap-1 pb-2 sm:order-none sm:w-auto sm:pb-0">
             {places.map(({ to, name, icon: Icon }) => (
               <Link
                 key={to}
                 href={to}
                 className={(active) =>
-                  `flex min-h-12 flex-1 items-center justify-center gap-2 border-b-3 px-3 font-medium transition-colors sm:flex-none ${active ? "border-canary" : "border-transparent text-white/75 hover:text-white"}`
+                  `flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-2 font-medium transition-colors sm:flex-none sm:px-3 lg:min-h-9 ${active ? "bg-white/15 inset-ring inset-ring-white/15 [&>svg]:text-canary" : "text-white/75 hover:bg-white/10 hover:text-white"}`
                 }
               >
                 <Icon size={18} aria-hidden />
@@ -56,17 +89,7 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <p className="ml-auto hidden text-sm text-white/75 lg:block">
-            Reading with <span className="font-mono">{me.extractor}</span>
-          </p>
-          <button
-            type="button"
-            onClick={() => leave.mutate()}
-            className="ml-auto flex min-h-11 items-center gap-2 text-white/75 hover:text-white lg:ml-0"
-          >
-            <LogOut size={18} aria-hidden />
-            Sign out
-          </button>
+          <Account me={me} leave={() => leave.mutate()} />
         </div>
       </header>
       <main key={path} id="main" className="scroller min-h-0 flex-1 pane:overflow-hidden">
@@ -115,7 +138,13 @@ function App() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
-      <App />
+      {/* The content security policy refuses <style> elements, so Base UI must not write any. */}
+      <CSPProvider disableStyleElements>
+        <Tooltip.Provider delay={400}>
+          <App />
+        </Tooltip.Provider>
+        <Toaster />
+      </CSPProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

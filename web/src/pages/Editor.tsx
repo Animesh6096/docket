@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { client, ok, proofOf, type Change, type Doc, type Invoice, type LineItem } from "../api";
 import { amount, count, label } from "../format";
+import { tell } from "../popups";
 import { Button, edge, ErrorNote, InvoiceTag, IssueNote } from "../ui";
 import { Clip, type Spot } from "./Viewer";
 
@@ -43,7 +44,10 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
     onSuccess: async (_, approved) => {
       await Promise.all(["invoices", "documents"].map((key) => cache.invalidateQueries({ queryKey: [key] })));
       setDraft({});
-      if (approved) open(next ?? invoice);
+      if (approved) {
+        tell(`${invoice.invoice_number ?? "Invoice"} approved`, next && `Next to check: ${next.invoice_number ?? "invoice without a number"}`);
+        open(next ?? invoice);
+      }
     },
   });
   const lines: LineItem[] = draft.line_items ?? invoice.line_items;
@@ -55,7 +59,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
     const active = !!proof?.box && spot?.box === proof.box;
     const reveal = () => proof && show(proof);
     return (
-      <div key={field} onFocus={reveal} onMouseEnter={reveal} className={`-mx-2 rounded-sm px-2 py-1.5 transition-colors ${active ? "bg-canary-soft" : ""}`}>
+      <div key={field} onFocus={reveal} onMouseEnter={reveal} className={`-mx-2 rounded-lg px-2 py-1.5 transition-colors ${active ? "bg-canary-soft" : ""}`}>
         <div className="grid items-center gap-x-3 gap-y-1 sm:grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,0.8fr)]">
           <label htmlFor={field} className="text-muted">
             {label(field)}
@@ -94,16 +98,16 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
     const change = (to: string | null) => setLines(lines.map((l, at) => (at === n ? { ...l, [name]: to } : l)));
     if (name === "unit_price" || name === "amount") return <Amount {...props} currency={currency} change={change} />;
     const quantity = name === "quantity" && ({ inputMode: "decimal", pattern: PLAIN.source.slice(1, -1), title: "A number such as 1.5" } as const);
-    return <input {...props} {...quantity} className={`input px-2 ${quantity ? "amount" : ""}`} onChange={(e) => change(e.target.value || null)} />;
+    return <input {...props} {...quantity} className={`${props.className} ${quantity ? "input amount" : "input"}`} onChange={(e) => change(e.target.value || null)} />;
   };
 
   return (
     <form
       action={() => save.mutate(false)}
       data-unsaved={changed || undefined}
-      className="border border-line bg-white"
+      className="overflow-clip panel"
     >
-      <div className={`-mx-px -mt-px flex flex-wrap items-center gap-3 border-t-6 px-5 py-4 ${edge(invoice)}`}>
+      <div className={`flex flex-wrap items-center gap-3 border-t-6 bg-head px-5 py-4 ${edge(invoice)}`}>
         <h2 className="mr-auto text-xl font-semibold">{invoice.invoice_number ?? "Invoice without a number"}</h2>
         <InvoiceTag invoice={invoice} />
         {!!errors.length && (
@@ -124,7 +128,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
           </ul>
         )}
       </div>
-      <div className="border-t border-dashed border-muted/60 px-5 py-3">
+      <div className="border-t border-line px-5 py-3">
         {about(null).filter((issue) => !errors.includes(issue)).map((issue, n) => (
           <IssueNote key={n} issue={issue} />
         ))}
@@ -146,7 +150,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
       <div id="line_items" tabIndex={-1} className="scroll-mt-4 border-t border-line px-5 py-3">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">{count(lines.length, "line item")}</h3>
-          <Button onClick={() => setLines([...lines, { description: "", quantity: null, unit_price: null, amount: null }])}>
+          <Button look="ghost" onClick={() => setLines([...lines, { description: "", quantity: null, unit_price: null, amount: null }])}>
             <Plus size={16} aria-hidden />
             Add line
           </Button>
@@ -157,12 +161,12 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
           ))}
         </div>
         {!!lines.length && (
-          <div className="max-h-96 overflow-auto">
+          <div className="-mx-2 max-h-96 overflow-auto">
             <table className="w-full min-w-[36rem] table-fixed text-sm">
-              <thead className="sticky top-0 bg-white">
+              <thead className="sticky top-0 z-1 bg-white shadow-[inset_0_-1px_var(--color-line)]">
                 <tr className="text-left text-muted">
                   {LINE.map((name) => (
-                    <th key={name} className={`p-1 font-normal ${name === "description" ? "w-[38%]" : "text-right"}`}>
+                    <th key={name} className={`px-2.5 py-1.5 font-medium ${name === "description" ? "w-[38%]" : "text-right"}`}>
                       {label(name)}
                     </th>
                   ))}
@@ -171,15 +175,15 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-line">
                 {lines.map((line, n) => {
                   const proof = lines.length === invoice.line_items.length ? proofOf(invoice, "line_items", n) : null;
                   const reveal = () => proof && show(proof);
                   return (
-                    <tr key={n} onFocus={reveal} onMouseEnter={reveal} className={proof?.box && spot?.box === proof.box ? "bg-canary-soft" : ""}>
+                    <tr key={n} onFocus={reveal} onMouseEnter={reveal} className={`transition-colors ${proof?.box && spot?.box === proof.box ? "bg-canary-soft" : ""}`}>
                       {LINE.map((name) => (
                         <td key={name} className="p-0.5">
-                          {cell(name, n, { "aria-label": `${label(name)}, line ${n + 1}`, value: String(line[name] ?? ""), className: "px-2" })}
+                          {cell(name, n, { "aria-label": `${label(name)}, line ${n + 1}`, value: String(line[name] ?? ""), className: "quiet px-2" })}
                         </td>
                       ))}
                       <td>
@@ -187,7 +191,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
                           type="button"
                           aria-label={`Remove line ${n + 1}`}
                           onClick={() => setLines(lines.filter((_, at) => at !== n))}
-                          className="grid size-11 place-items-center text-muted hover:text-pink-ink lg:size-9"
+                          className="grid size-11 place-items-center rounded-md text-muted transition-colors hover:text-pink-ink lg:size-9"
                         >
                           <Trash2 size={16} aria-hidden />
                         </button>
@@ -209,7 +213,7 @@ export function Editor({ invoice, doc, spot, show, next, open }: Props) {
         ))}
       </div>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-white px-5 py-3">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-head px-5 py-3">
         {save.error && <ErrorNote error={save.error} />}
         <span role="status" className="mr-auto text-sm text-muted">
           {save.isPending ? "Saving" : changed ? "Unsaved changes" : save.isSuccess ? "Saved, all checks ran again" : ""}

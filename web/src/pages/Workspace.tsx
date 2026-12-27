@@ -3,15 +3,15 @@ import { ArrowLeft, Check, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "wouter";
 import { ApiError, client, isWorking, ok, type DocDetail, type HistoryEvent, type Invoice } from "../api";
-import { count, label, money, time } from "../format";
-import { Button, edge, ErrorNote, IssueNote, Loading } from "../ui";
+import { count, label, time } from "../format";
+import { Confirm, tell } from "../popups";
+import { Button, edge, ErrorNote, IssueNote, Loading, Money } from "../ui";
 import { Editor } from "./Editor";
 import { NotFound } from "./NotFound";
-import { DocTag, PageStrip, progress } from "./Documents";
+import { DocTag, Progress, progress } from "./Documents";
 import { Viewer, type Spot } from "./Viewer";
 
 const RAIL = 100;
-const leaving = () => !document.querySelector("[data-unsaved]") || confirm("Leave this invoice without saving your changes?");
 
 function useInvoices(id: string, working: boolean, limit: number) {
   return useQuery({
@@ -25,6 +25,7 @@ function useInvoices(id: string, working: boolean, limit: number) {
 export function Workspace({ id }: { id: string }) {
   const [params, setParams] = useSearchParams();
   const [limit, setLimit] = useState(RAIL);
+  const [waiting, setWaiting] = useState<Invoice | null>(null); // chosen while the open one has unsaved changes
   const [spot, setSpot] = useState<Spot | null>(null);
   const cache = useQueryClient();
   const doc = useQuery({
@@ -36,7 +37,10 @@ export function Workspace({ id }: { id: string }) {
   const invoices = useInvoices(id, working, limit);
   const again = useMutation({
     mutationFn: () => ok(client.POST("/api/documents/{document_id}/reprocess", { params: { path: { document_id: id } } })),
-    onSuccess: () => cache.invalidateQueries({ queryKey: ["documents"] }),
+    onSuccess: () => {
+      tell("Processing again", "The file is read from the start.");
+      return cache.invalidateQueries({ queryKey: ["documents"] });
+    },
   });
   const status = doc.data?.status;
   useEffect(() => void cache.invalidateQueries({ queryKey: ["invoices"] }), [status, cache]);
@@ -60,15 +64,15 @@ export function Workspace({ id }: { id: string }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link href="/documents" aria-label="All documents" className="grid size-11 place-items-center rounded hover:bg-white lg:size-9">
+        <Link href="/documents" aria-label="All documents" className="grid size-11 place-items-center rounded-lg transition-colors hover:bg-white lg:size-9">
           <ArrowLeft size={20} aria-hidden />
         </Link>
-        <h1 className="min-w-0 truncate text-2xl font-semibold">{doc.data.name}</h1>
+        <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight">{doc.data.name}</h1>
         <DocTag doc={doc.data} />
         <span className="text-muted" aria-live="polite">
           {progress(doc.data)}
         </span>
-        {working && <PageStrip doc={doc.data} />}
+        {working && <Progress doc={doc.data} />}
         <Button className="ml-auto" onClick={() => again.mutate()} disabled={working || again.isPending}>
           <RotateCw size={16} aria-hidden />
           Process again
@@ -89,7 +93,7 @@ export function Workspace({ id }: { id: string }) {
             <ol className="flex gap-2 pb-1 xl:flex-col">
               {items.map((item) => (
                 <li key={item.id} className="shrink-0">
-                  <RailSlip invoice={item} current={item.id === invoice?.id} open={() => leaving() && open(item)} />
+                  <RailSlip invoice={item} current={item.id === invoice?.id} open={() => (document.querySelector("[data-unsaved]") ? setWaiting(item) : open(item))} />
                 </li>
               ))}
               {(invoices.data?.total ?? 0) > items.length && (
@@ -110,6 +114,9 @@ export function Workspace({ id }: { id: string }) {
           <History doc={doc.data} />
         </div>
       </div>
+      <Confirm open={!!waiting} close={() => setWaiting(null)} title="Leave without saving?" action="Leave" act={() => waiting && open(waiting)}>
+        The changes you made to this invoice will be lost.
+      </Confirm>
     </>
   );
 }
@@ -120,14 +127,16 @@ function RailSlip({ invoice, current, open }: { invoice: Invoice; current: boole
       type="button"
       onClick={open}
       aria-current={current || undefined}
-      className={`w-52 border-l-4 px-3 py-2 text-left transition-colors xl:w-full ${edge(invoice)} ${current ? "bg-white inset-ring-2 inset-ring-ink" : "bg-white/70 hover:bg-white"}`}
+      className={`w-52 rounded-lg border-l-4 px-3 py-2 text-left transition-colors xl:w-full ${edge(invoice)} ${current ? "bg-white shadow-panel inset-ring-2 inset-ring-ink" : "bg-white/70 hover:bg-white"}`}
     >
       <span className="flex items-center justify-between gap-2 font-medium">
         <span className="truncate">{invoice.invoice_number ?? "No number"}</span>
         {invoice.needs_review ? <span className="sr-only">Needs review</span> : <Check size={14} className="text-green" aria-label="Checked" />}
       </span>
       <span className="block truncate text-sm text-muted">{invoice.supplier_name ?? "No supplier"}</span>
-      <span className="amount block text-sm">{money(invoice.total, invoice.currency)}</span>
+      <span className="block text-right text-sm">
+        <Money value={invoice.total} currency={invoice.currency} />
+      </span>
     </button>
   );
 }
