@@ -46,15 +46,19 @@ tests, evaluation and documents. The person submitting it chose the task's direc
 Gemini key, and is responsible for the result.
 
 Agent skills used as guidance: `ponytail` (smallest complete change), `design-taste-frontend`, `ui-ux-pro-max`,
-`apple-design`, `claude-api`, and five installed from public repositories and pinned in [`skills-lock.json`](../skills-lock.json): `fastapi`,
+`apple-design`, `coss`, `coss-particles`, `claude-api`, and five installed from public repositories: `fastapi`,
 `pgvector-semantic-search`, `supabase-postgres-best-practices`, `vercel-react-best-practices`, `web-design-guidelines`.
+
+The menus, dialogs, tooltips and messages are built on [Base UI](https://base-ui.com) (MIT) in
+[`popups.tsx`](../web/src/popups.tsx). Their structure and look follow [coss ui](https://coss.com/ui). The invoice list and its filter chips
+follow the idea of two examples on [21st.dev](https://21st.dev), without their code.
 
 The desk photo on the sign-in page was generated with ChatGPT from a prompt written by Claude. The screen on its laptop is
 a real screenshot of Docket showing test invoices. The till on the landing page is not a picture but
 [code](../web/src/till.ts), and the papers it prints are made-up invoices.
 
 The voice in the walkthrough video is a computer voice, [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) (Apache 2.0),
-run locally by [`voice.py`](../web/scripts/voice.py).
+run locally.
 
 ## In the evaluation
 
