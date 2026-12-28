@@ -104,7 +104,11 @@ export interface paths {
         get: operations["get_document_api_documents__document_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Document
+         * @description Delete the file and all that was read from it, for good.
+         */
+        delete: operations["delete_document_api_documents__document_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -170,6 +174,26 @@ export interface paths {
         };
         /** List Invoices */
         get: operations["list_invoices_api_invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Invoices
+         * @description Every invoice that matches, as an Excel or CSV file. Its status says whether somebody still has to check it.
+         */
+        get: operations["export_invoices_api_invoices_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -847,6 +871,35 @@ export interface operations {
             };
         };
     };
+    delete_document_api_documents__document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reprocess_api_documents__document_id__reprocess_post: {
         parameters: {
             query?: never;
@@ -971,6 +1024,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InvoiceList"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_invoices_api_invoices_export_get: {
+        parameters: {
+            query?: {
+                document_id?: string | null;
+                format?: "xlsx" | "csv";
+                supplier?: string | null;
+                number?: string | null;
+                currency?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                min_total?: number | string | null;
+                max_total?: number | string | null;
+                needs_review?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

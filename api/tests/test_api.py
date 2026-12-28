@@ -1,9 +1,11 @@
 """The REST API: sessions, uploads, corrections and what it refuses."""
 
+import csv
 import io
 import re
 import uuid
 
+import openpyxl
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -116,6 +118,34 @@ def test_filters(client: TestClient, pdf):
     assert total(min_total=10**9) == 0 and total(currency="gbp") == 2 and total(date_from="2030-01-01") == 0
 
 
+def test_export_as_excel_and_csv(client: TestClient, pdf):
+    first, _ = process(client, pdf("a.pdf"), pdf("b.pdf", seed=2, supplier_name="Bolt"))
+    (invoice,) = invoices(client, first)
+    trap = '=HYPERLINK("http://example.com","দোকান")'
+    client.patch(f"/api/invoices/{invoice['id']}", json={"supplier_name": trap, "total": "1.50"})
+
+    def export(**params) -> bytes:
+        response = client.get("/api/invoices/export", params=params)
+        assert response.status_code == 200 and "attachment" in response.headers["content-disposition"]
+        return response.content
+
+    book = openpyxl.load_workbook(io.BytesIO(export(document_id=first["id"])))
+    head, row = ([cell.value for cell in line] for line in book["Invoices"].iter_rows())
+    found = dict(zip(head, row, strict=True))
+    assert found["Supplier name"] == trap and found["Total"] == 1.5 and found["Status"] == "Needs review"
+    assert "not 1.50" in found["Problems"] and all(cell.data_type != "f" for cell in book["Invoices"][2])
+    assert book["Line items"].max_row == 1 + len(invoice["line_items"])
+
+    text = export(format="csv").decode("utf-8")
+    rows = list(csv.DictReader(io.StringIO(text.removeprefix("\ufeff"))))
+    assert text[0] == "\ufeff" and [r["Supplier name"] for r in rows] == [
+        "Bolt",
+        "'" + trap,
+    ]
+    assert len(export(format="csv", supplier="bolt").splitlines()) == 2
+    assert client.get("/api/invoices/export", params={"format": "exe"}).status_code == 422
+
+
 def test_page_text_and_image(client: TestClient, pdf):
     (document,) = process(client, pdf())
     path = f"/api/documents/{document['id']}/pages"
@@ -127,10 +157,11 @@ def test_page_text_and_image(client: TestClient, pdf):
     assert client.get(f"{path}/2").status_code == client.get(f"{path}/2/image").status_code == 404
 
 
-def test_a_document_cannot_be_reprocessed_or_compared_while_it_runs(client: TestClient, pdf):
+def test_a_document_cannot_be_reprocessed_compared_or_deleted_while_it_runs(client: TestClient, pdf):
     (item,) = upload(client, pdf())
     key = item["document"]["id"]
     assert client.post(f"/api/documents/{key}/reprocess").status_code == 409
     assert client.get("/api/compare", params={"left": key, "right": key}).status_code == 409
+    assert client.delete(f"/api/documents/{key}").status_code == 409
     drain()
     assert client.get(f"/api/documents/{key}").json()["status"] == "done"

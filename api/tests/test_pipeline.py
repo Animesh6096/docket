@@ -1,6 +1,7 @@
 """Files through the real queue and database, including everything that can go wrong on the way."""
 
 import asyncio
+import hashlib
 import json
 from pathlib import Path
 from unittest.mock import Mock
@@ -53,6 +54,23 @@ def test_a_second_copy_is_flagged_but_a_ledger_row_is_not(client, samples: Path)
     codes = [[issue["code"] for issue in invoices(client, d)[0]["issues"]] for d in (first, again)]
     assert "duplicate" not in codes[0] and "duplicate" in codes[1]
     assert not any(issue["code"] == "duplicate" for i in invoices(client, ledger) for issue in i["issues"])
+
+
+def test_a_deleted_document_leaves_nothing_behind(client, session: Session, samples: Path):
+    first, again = process(client, samples / "digital-01.pdf", samples / "resent.jpg")
+    file = tasks.settings.data_dir / "files" / hashlib.sha256((samples / "digital-01.pdf").read_bytes()).hexdigest()
+    (copy,) = invoices(client, again)
+    assert "duplicate" in [issue["code"] for issue in copy["issues"]]
+    client.patch(f"/api/invoices/{copy['id']}", json={"approved": True})
+    assert file.exists() and client.delete(f"/api/documents/{first['id']}").status_code == 204
+    assert not file.exists() and client.get(f"/api/documents/{first['id']}").status_code == 404
+    for table in ("pages", "sections", "invoices", "issues", "events"):
+        left = session.exec(text(f"SELECT count(*) FROM {table} WHERE document_id = '{first['id']}'")).scalar()
+        assert left == 0, table
+    (copy,) = invoices(client, again)  # its note named the deleted file, and it is the only one now
+    assert "duplicate" not in [issue["code"] for issue in copy["issues"]] and copy["reviewed_at"]
+    (back,) = process(client, samples / "digital-01.pdf")
+    assert back["status"] == "done" and back["id"] != first["id"]
 
 
 def test_pdf_against_excel(client, samples: Path):

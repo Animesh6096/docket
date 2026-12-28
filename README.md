@@ -16,6 +16,7 @@ doubtful ones to a person.
 | **Checks** | Missing values, values not on the page, line and total arithmetic, duplicates, dates, currency, poor scans |
 | **Compares** | Any two documents: PDF with PDF, PDF with Excel |
 | **Finds** | By field, by word and by meaning, in one query |
+| **Exports** | The invoices that match the filters, to Excel with their line items, or to CSV |
 
 Measured, not estimated ([how](docs/EVALUATION.md)):
 
@@ -141,8 +142,10 @@ Every route needs the session cookie from `POST /api/login`, except login, logou
 | `GET /api/documents` | List with status and progress. Filter by `status`, `name` and `needs_review` |
 | `GET /api/documents/{id}` | Progress, problems and full history |
 | `POST /api/documents/{id}/reprocess` | Retry what failed, or start over if nothing did |
+| `DELETE /api/documents/{id}` | Delete the file and all that was read from it, for good. Not while it is processed |
 | `GET /api/documents/{id}/pages/{n}` and `/image` | Text with positions, and the page as a picture |
 | `GET /api/invoices` | Structured results. Filter by supplier, number, date, total, currency, review state |
+| `GET /api/invoices/export?format=` | Every invoice that matches the same filters, as `xlsx` or `csv` |
 | `GET /api/invoices/{id}` | One invoice, with the place each value was printed and what the checks found |
 | `PATCH /api/invoices/{id}` | Correct values or approve. All checks run again |
 | `GET /api/search?q=` | Keyword and semantic search, with the same filters |
@@ -170,8 +173,8 @@ Every route needs the session cookie from `POST /api/login`, except login, logou
 ## Known limits
 
 - One role: everyone who signs in can do everything. The first account comes from `.env`; there is no screen to add more.
-- Documents cannot be deleted yet. What to add before real use is listed in
-  [DEVELOPMENT.md](docs/DEVELOPMENT.md#before-real-use).
+- A deleted document leaves no trace, not even a note of who deleted it. That and what else to add before real use is
+  listed in [DEVELOPMENT.md](docs/DEVELOPMENT.md#before-real-use).
 - Failed sign-ins are counted per API process, so several API replicas each keep their own count.
 - Files live on a disk that the API and the workers share. Workers on several machines need a network volume.
 - The embedding model is English. Keyword search works in any language, and Bangla searches use only that.

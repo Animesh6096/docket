@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 const files = (...names: string[]) => names.map((name) => `test-results/samples/${name}`);
 const row = (page: Page, name: string) => page.getByRole("listitem").filter({ hasText: name });
@@ -227,6 +228,35 @@ test("scrolls the list and leaves the bars and filters where they are", async ()
   const strip = await page.getByRole("navigation", { name: "Invoices in this document" }).boundingBox();
   const form = await page.locator("form", { has: page.getByLabel("Invoice number") }).boundingBox();
   expect(form!.y).toBeGreaterThanOrEqual(strip!.y + strip!.height); // the strip once lay over the form
+});
+
+test("exports the invoices and deletes a document for good", async () => {
+  const download = async (kind: string) => {
+    await page.getByRole("button", { name: "Export" }).click();
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: kind }).click()]);
+    expect(file.suggestedFilename()).toMatch(/^invoices-\d{4}-\d\d-\d\d\.(xlsx|csv)$/);
+    return readFileSync(await file.path());
+  };
+  expect((await download("Excel")).subarray(0, 2).toString()).toBe("PK"); // of this document
+  await page.goto("/invoices?supplier=bolt");
+  await expect(page.getByRole("button", { name: "Export" })).toBeDisabled(); // nothing matches
+  await page.getByRole("button", { name: "Remove supplier" }).click();
+  expect((await download("CSV")).toString()).toContain("bundle-0.pdf");
+
+  await page.goto("/documents");
+  await row(page, "bundle-0.pdf").getByRole("link").click();
+  await page.getByRole("button", { name: "Delete document" }).click();
+  const ask = page.getByRole("alertdialog", { name: "Delete this document?" });
+  await expect(ask).toContainText("8 invoices");
+  await expect(ask).toHaveCSS("opacity", "1");
+  await sound("the question before a delete", 1440);
+  await ask.getByRole("button", { name: "Keep it" }).click();
+  await expect(ask).toBeHidden();
+  await page.getByRole("button", { name: "Delete document" }).click();
+  await ask.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Document deleted")).toBeVisible();
+  await expect(row(page, "ledger.xlsx")).toBeVisible();
+  await expect(row(page, "bundle-0.pdf")).toHaveCount(0);
 });
 
 test("says so when a document does not exist", async () => {

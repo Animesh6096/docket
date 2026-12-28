@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "wouter";
 import { client, ok, type Hit, type Invoice } from "../api";
 import { count, date } from "../format";
+import { Export } from "../popups";
 import { button, Button, Empty, ErrorNote, InvoiceTag, Loading, Money, Pager } from "../ui";
 
 const LIMIT = 50;
@@ -26,7 +27,7 @@ export function Invoices() {
   const [open, setOpen] = useState(false);
   const q = params.get("q") ?? "";
   const offset = Number(params.get("offset") ?? 0);
-  const filters = Object.fromEntries(names.flatMap((name) => (params.get(name) ? [[name, params.get(name)]] : [])));
+  const filters = Object.fromEntries(names.flatMap((name) => (params.get(name) ? [[name, params.get(name)!]] : [])));
   const list = useQuery({
     queryKey: ["invoices", { ...filters, offset }],
     queryFn: () => ok(client.GET("/api/invoices", { params: { query: { ...filters, offset, limit: LIMIT } } })),
@@ -64,7 +65,7 @@ export function Invoices() {
           Invoices
           {!q && !!list.data?.total && <span className="ml-3 text-base font-normal tracking-normal text-muted md:max-lg:hidden">{count(list.data.total, "invoice")}</span>}
         </h1>
-        <form key={q} action={(data) => change({ q: String(data.get("q")) })} className="flex w-full gap-2 md:w-120">
+        <form key={q} action={(data) => change({ q: String(data.get("q")) })} className="flex w-full gap-2 md:w-88 lg:w-96 xl:w-120">
           <label className="relative grow">
             <span className="sr-only">Search inside documents</span>
             <Search size={18} aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
@@ -75,7 +76,7 @@ export function Invoices() {
           </Button>
         </form>
         <Popover.Root open={open} onOpenChange={setOpen}>
-          <Popover.Trigger className={button("plain", "max-md:w-full")}>
+          <Popover.Trigger className={button("plain", "max-md:flex-1")}>
             <SlidersHorizontal size={16} aria-hidden />
             Filters{!!active.length && ` (${active.length})`}
           </Popover.Trigger>
@@ -112,6 +113,7 @@ export function Invoices() {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
+        {!q && <Export query={filters} disabled={!list.data?.total} className="max-md:flex-1" />}
       </div>
       {!!(q || active.length) && (
         <div role="group" aria-label="Filters in use" className="-mt-1 mb-4 flex shrink-0 flex-wrap items-center gap-2">

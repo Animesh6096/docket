@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, RotateCw } from "lucide-react";
+import { ArrowLeft, Check, RotateCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "wouter";
+import { Link, useLocation, useSearchParams } from "wouter";
 import { ApiError, client, isWorking, ok, type DocDetail, type HistoryEvent, type Invoice } from "../api";
 import { count, label, time } from "../format";
-import { Confirm, tell } from "../popups";
+import { Confirm, Export, tell, Tip } from "../popups";
 import { Button, edge, ErrorNote, IssueNote, Loading, Money } from "../ui";
 import { Editor } from "./Editor";
 import { NotFound } from "./NotFound";
@@ -42,6 +42,17 @@ export function Workspace({ id }: { id: string }) {
       return cache.invalidateQueries({ queryKey: ["documents"] });
     },
   });
+  const [, go] = useLocation();
+  const [leaving, setLeaving] = useState(false); // asked whether to delete the document
+  const remove = useMutation({
+    mutationFn: () => ok(client.DELETE("/api/documents/{document_id}", { params: { path: { document_id: id } } })),
+    onSuccess: () => {
+      tell("Document deleted", doc.data?.name);
+      go("/documents", { replace: true });
+      // Lists are read again when they open. Reading at once would ask for the deleted document too.
+      return cache.invalidateQueries({ refetchType: "none" });
+    },
+  });
   const status = doc.data?.status;
   useEffect(() => void cache.invalidateQueries({ queryKey: ["invoices"] }), [status, cache]);
   useEffect(() => {
@@ -73,13 +84,21 @@ export function Workspace({ id }: { id: string }) {
           {progress(doc.data)}
         </span>
         {working && <Progress doc={doc.data} />}
-        <Button className="ml-auto" onClick={() => again.mutate()} disabled={working || again.isPending}>
-          <RotateCw size={16} aria-hidden />
-          Process again
-        </Button>
+        <div className="ml-auto flex gap-2">
+          <Export query={{ document_id: id }} disabled={working || !items.length} />
+          <Button onClick={() => again.mutate()} disabled={working || again.isPending}>
+            <RotateCw size={16} aria-hidden />
+            Process again
+          </Button>
+          <Tip text="Delete document">
+            <Button aria-label="Delete document" className="px-3 text-pink-ink lg:px-2.5" onClick={() => setLeaving(true)} disabled={working || remove.isPending}>
+              <Trash2 size={16} aria-hidden />
+            </Button>
+          </Tip>
+        </div>
       </div>
       <div className="scroller mb-4 max-h-40 shrink-0 space-y-2 empty:hidden">
-        <ErrorNote error={again.error ?? invoices.error} />
+        <ErrorNote error={remove.error ?? again.error ?? invoices.error} />
         {doc.data.problems.map((issue, n) => (
           <IssueNote key={n} issue={issue} />
         ))}
@@ -114,8 +133,13 @@ export function Workspace({ id }: { id: string }) {
           <History doc={doc.data} />
         </div>
       </div>
-      <Confirm open={!!waiting} close={() => setWaiting(null)} title="Leave without saving?" action="Leave" act={() => waiting && open(waiting)}>
+      <Confirm open={!!waiting} close={() => setWaiting(null)} title="Leave without saving?" stay="Keep editing" action="Leave" act={() => waiting && open(waiting)}>
         The changes you made to this invoice will be lost.
+      </Confirm>
+      <Confirm open={leaving} close={() => setLeaving(false)} title="Delete this document?" stay="Keep it" action="Delete" act={() => remove.mutate()}>
+        {doc.data.invoices
+          ? `The file, ${count(doc.data.invoices, "invoice")} and every correction will be gone for good. Export them first if you still need them.`
+          : "The file will be gone for good."}
       </Confirm>
     </>
   );

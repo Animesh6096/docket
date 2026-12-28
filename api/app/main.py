@@ -4,6 +4,7 @@ import mimetypes
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Annotated, Any
@@ -18,10 +19,11 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import search as finder
 from app import tasks
 from app.auth import UserDep, current_user, ensure_admin, verify
-from app.checks import approve, confidences, recheck
+from app.checks import ONE_AT_A_TIME, approve, confidences, recheck, remove
 from app.compare import Pair, compare
 from app.config import settings
 from app.db import SessionDep
+from app.export import TYPES, Format, to_csv, to_xlsx
 from app.models import Document, Event, Invoice, Issue, Page, Section, Status
 from app.readers import Unreadable, page_image, sniff
 from app.responses import (
@@ -122,6 +124,7 @@ def _accept(file: UploadFile, session: Session, email: str) -> Upload:
         while block := file.file.read(MB):
             digest.update(block)
             target.write(block)
+    _hold_file(session, digest.hexdigest())
     Path(target.name).replace(folder / digest.hexdigest())
     values = {"id": uuid.uuid4(), "name": name, "kind": kind, "sha256": digest.hexdigest(), "size": file.size or 0}
     new = insert(Document).values(**values).on_conflict_do_nothing(index_elements=["sha256"]).returning(Document.id)
@@ -133,6 +136,11 @@ def _accept(file: UploadFile, session: Session, email: str) -> Upload:
         tasks.enqueue(session, tasks.open_document, document.id)
     session.commit()
     return Upload(name=name, document=_with_progress(session, [document])[0], already_known=not added)
+
+
+def _hold_file(session: Session, sha256: str) -> None:
+    """Until the commit, nobody else adds or deletes this file. Else a delete could take the file of a new upload."""
+    session.exec(select(func.pg_advisory_xact_lock(func.hashtext(sha256))))
 
 
 @api.get("/documents", tags=["documents"])
@@ -223,6 +231,18 @@ def reprocess(document_id: uuid.UUID, session: SessionDep, email: UserDep) -> Do
     return _with_progress(session, [document])[0]
 
 
+@api.delete("/documents/{document_id}", status_code=204, tags=["documents"])
+def delete_document(document_id: uuid.UUID, session: SessionDep) -> None:
+    """Delete the file and all that was read from it, for good."""
+    document = _document(session, document_id)
+    path = tasks.file_path(document)
+    _hold_file(session, document.sha256)
+    if not remove(session, document_id):
+        raise HTTPException(409, "The document is still being processed.")
+    path.unlink(missing_ok=True)  # before the commit: if this fails the document is still listed and can be tried again
+    session.commit()
+
+
 @api.get("/documents/{document_id}/pages/{number}", tags=["documents"])
 def get_page(document_id: uuid.UUID, number: int, session: SessionDep) -> PageOut:
     if page := session.get(Page, (document_id, number)):
@@ -269,16 +289,44 @@ def list_invoices(
     limit: Annotated[int, Query(ge=1, le=1000)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> InvoiceList:
-    i = aliased(Invoice, name="i")
-    query = select(i).where(text(finder.FILTERS).bindparams(**filters.params()))
-    if document_id:
-        query = query.where(i.document_id == document_id)
+    i, wanted, order = _matching(filters, document_id)
+    query = select(i).where(*wanted)
     total = session.exec(select(func.count()).select_from(query.subquery())).one()
-    # invoices of one document finish in any order, so the order of the pages decides
-    order = (col(i.first_page), col(i.id)) if document_id else (col(i.id).desc(),)
     return InvoiceList(
         total=total, items=_invoices(session, session.exec(query.order_by(*order).limit(limit).offset(offset)).all())
     )
+
+
+def _matching(filters: finder.Filters, document_id: uuid.UUID | None) -> tuple[Any, list, tuple]:
+    """The table of invoices, which of its rows are asked for, and their order."""
+    i = aliased(Invoice, name="i")
+    wanted = [text(finder.FILTERS).bindparams(**filters.params())]
+    if document_id:
+        wanted.append(i.document_id == document_id)
+    # invoices of one document finish in any order, so the order of the pages decides
+    return i, wanted, (col(i.first_page), col(i.id)) if document_id else (col(i.id).desc(),)
+
+
+@api.get("/invoices/export", tags=["invoices"], response_class=Response)
+def export_invoices(
+    session: SessionDep,
+    filters: Annotated[finder.Filters, Depends()],
+    document_id: uuid.UUID | None = None,
+    format: Format = "xlsx",
+) -> Response:
+    """Every invoice that matches, as an Excel or CSV file. Its status says whether somebody still has to check it."""
+    i, wanted, order = _matching(filters, document_id)
+    problems = select(func.string_agg(Issue.message, "; ")).where(Issue.invoice_id == i.id).scalar_subquery()
+    rows = session.exec(
+        select(i, Document.name, problems)
+        .join(Document, col(Document.id) == i.document_id)
+        .where(*wanted)
+        .order_by(*order)
+        .execution_options(yield_per=500)
+    )
+    body = to_xlsx(rows) if format == "xlsx" else to_csv(rows)
+    headers = {"Content-Disposition": f'attachment; filename="invoices-{date.today()}.{format}"'}
+    return Response(body, media_type=TYPES[format], headers=headers)
 
 
 @api.get("/invoices/{invoice_id}", tags=["invoices"])
@@ -291,6 +339,7 @@ def get_invoice(invoice_id: int, session: SessionDep) -> InvoiceOut:
 @api.patch("/invoices/{invoice_id}", tags=["invoices"])
 def correct_invoice(invoice_id: int, body: InvoiceChange, session: SessionDep, email: UserDep) -> InvoiceOut:
     """Save corrections and run every check again. The old and new values go into the history."""
+    session.exec(ONE_AT_A_TIME)  # before the row, in the order a delete takes them, so the two cannot block each other
     invoice = session.get(Invoice, invoice_id, with_for_update=True)
     if not invoice:
         raise HTTPException(404, "Invoice not found.")

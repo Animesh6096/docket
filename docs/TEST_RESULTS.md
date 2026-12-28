@@ -4,8 +4,8 @@ Last run on 28 December 2026, on an Apple M2 laptop. Repeat it with `make test` 
 
 | Suite | Passed | Failed | Time |
 |---|---:|---:|---:|
-| Backend, against a real PostgreSQL and the real queue | 138 | 0 | 63 s |
-| Browser, the whole app in Chromium | 15 | 0 | 60 s |
+| Backend, against a real PostgreSQL and the real queue | 142 | 0 | 61 s |
+| Browser, the whole app in Chromium | 16 | 0 | 60 s |
 
 Also run by hand on 25 December 2026:
 
@@ -82,12 +82,13 @@ pages at once.
 - A corrected value needs no proof
 - A misread number still finds its partner
 
-**The whole pipeline, with failures** (`test_pipeline.py`, 12)
+**The whole pipeline, with failures** (`test_pipeline.py`, 13)
 
 - Every file type from upload to invoice
 - A bundle is split and covers are left out
 - Broken files fail alone
 - A second copy is flagged but a ledger row is not
+- A deleted document leaves nothing behind
 - Pdf against excel
 - One bad page costs only itself and can be read again
 - A failing model is retried then reported then recovered
@@ -97,9 +98,9 @@ pages at once.
 - Bangladeshi files from upload to search and cross check
 - Search by word meaning and filter
 
-**API, sign-in, search, corrections** (`test_api.py`, 26)
+**API, sign-in, search, corrections** (`test_api.py`, 29)
 
-- Everything but the door needs a session (12 cases)
+- Everything but the door needs a session (14 cases)
 - Wrong passwords are slowed down
 - Signing out and forged cookies
 - Security headers and cookie flags
@@ -110,8 +111,9 @@ pages at once.
 - Approving keeps the issues but ends the review
 - Values that make no sense are refused (3 cases)
 - Filters
+- Export as Excel and CSV
 - Page text and image
-- A document cannot be reprocessed or compared while it runs
+- A document cannot be reprocessed, compared or deleted while it runs
 
 ## Browser tests
 
@@ -128,5 +130,6 @@ pages at once.
 - Marks the cell a value came from
 - Every page fits every screen and passes the accessibility rules
 - Scrolls the list and leaves the bars and filters where they are
+- Exports the invoices and deletes a document for good
 - Says so when a document does not exist
 - Signs out

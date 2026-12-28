@@ -1,9 +1,10 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Combobox } from "@base-ui/react/combobox";
+import { Menu } from "@base-ui/react/menu";
 import { Select as Choice } from "@base-ui/react/select";
 import { Toast } from "@base-ui/react/toast";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { Check, ChevronsUpDown, CircleAlert, CircleCheck, Search, X } from "lucide-react";
+import { Check, ChevronsUpDown, CircleAlert, CircleCheck, Download, Search, X } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { Button, button } from "./ui";
 
@@ -81,9 +82,33 @@ export const Tip = ({ text, children }: { text: string; children: ReactElement }
   </Tooltip.Root>
 );
 
-type ConfirmProps = { open: boolean; close: () => void; title: string; action: string; act: () => void; children: ReactNode };
+/** Downloads the invoices that match, all of them and not only the ones on the screen. */
+export const Export = ({ query, disabled, className }: { query: Record<string, string>; disabled: boolean; className?: string }) => (
+  <Menu.Root>
+    <Menu.Trigger disabled={disabled} className={button("plain", className)}>
+      <Download size={16} aria-hidden />
+      Export
+    </Menu.Trigger>
+    <Menu.Portal>
+      <Menu.Positioner sideOffset={6} align="end" className="z-30">
+        <Menu.Popup className="pop w-64 p-1">
+          {Object.entries({ xlsx: ["Excel", "Invoices and their lines"], csv: ["CSV", "One row per invoice"] }).map(([format, [name, holds]]) => (
+            <Menu.LinkItem key={format} href={`/api/invoices/export?${new URLSearchParams({ ...query, format })}`} download closeOnClick className={option}>
+              <span>
+                <span className="block font-medium">{name}</span>
+                <span className="block text-sm text-muted">{holds}</span>
+              </span>
+            </Menu.LinkItem>
+          ))}
+        </Menu.Popup>
+      </Menu.Positioner>
+    </Menu.Portal>
+  </Menu.Root>
+);
 
-export const Confirm = ({ open, close, title, action, act, children }: ConfirmProps) => (
+type ConfirmProps = { open: boolean; close: () => void; title: string; stay: string; action: string; act: () => void; children: ReactNode };
+
+export const Confirm = ({ open, close, title, stay, action, act, children }: ConfirmProps) => (
   <AlertDialog.Root open={open} onOpenChange={(next) => next || close()}>
     <AlertDialog.Portal>
       <AlertDialog.Backdrop className="fixed inset-0 z-30 bg-ink/40 backdrop-blur-xs transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
@@ -94,7 +119,7 @@ export const Confirm = ({ open, close, title, action, act, children }: ConfirmPr
             <AlertDialog.Description className="mt-2 text-muted">{children}</AlertDialog.Description>
           </div>
           <div className="flex justify-end gap-2 border-t border-line bg-desk/60 px-6 py-3">
-            <AlertDialog.Close render={<Button />}>Keep editing</AlertDialog.Close>
+            <AlertDialog.Close render={<Button />}>{stay}</AlertDialog.Close>
             <AlertDialog.Close className={button("danger")} onClick={act}>
               {action}
             </AlertDialog.Close>

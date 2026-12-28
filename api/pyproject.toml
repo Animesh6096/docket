@@ -21,6 +21,7 @@ dependencies = [
   "opencv-python-headless",
   "fastembed",
   "python-calamine",
+  "openpyxl",
   "rapidfuzz",
   "anthropic",
   "google-genai>=3.12.0",
@@ -28,7 +29,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "httpx", "ruff", "reportlab", "openpyxl", "xlwt"]
+dev = ["pytest", "httpx", "ruff", "reportlab", "xlwt"]
 
 [tool.ruff]
 line-length = 120

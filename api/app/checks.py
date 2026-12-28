@@ -8,9 +8,10 @@ from decimal import Decimal
 
 from rapidfuzz import fuzz
 from sqlalchemy import text
+from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, delete, select
 
-from app.models import Invoice, Issue, now
+from app.models import Document, Invoice, Issue, Status, now
 from app.schema import AMOUNTS
 
 REQUIRED = ("invoice_number", "invoice_date", "supplier_name", "total", "currency")
@@ -19,6 +20,7 @@ BLURRED = 0.8
 CENT = Decimal("0.01")
 
 Finding = tuple[str, str, str | None, str]  # code, severity, field, message
+ONE_AT_A_TIME = text("SELECT pg_advisory_xact_lock(hashtext('duplicates'))")
 
 
 def label(field: str) -> str:
@@ -106,7 +108,7 @@ def recheck(
     session: Session, invoices: list[Invoice], confidence: dict[int, float | None], edited: bool = False
 ) -> None:
     """Replace the issues of these invoices. Holds a lock so two workers cannot both miss the same duplicate."""
-    session.exec(text("SELECT pg_advisory_xact_lock(hashtext('duplicates'))"))
+    session.exec(ONE_AT_A_TIME)
     session.flush()
     ids = [invoice.id for invoice in invoices]
     session.exec(delete(Issue).where(col(Issue.invoice_id).in_(ids)))
@@ -148,6 +150,24 @@ def _duplicates(session: Session, ids: list[int | None], edited: bool) -> dict[i
             where = f"Same supplier and number as page {row.first_page} of {row.name}."
             found[row.id] = [("duplicate", "error", "invoice_number", where)]
     return found
+
+
+def remove(session: Session, document_id: uuid.UUID) -> bool:
+    """Delete a document with all that belongs to it, unless it is being processed. Its copies elsewhere are checked
+    again: they may be the only ones now, and their note names the deleted file."""
+    session.exec(ONE_AT_A_TIME)
+    mine = aliased(Invoice)
+    numbers = select(mine.number_key).where(mine.document_id == document_id)
+    flagged = select(Issue.invoice_id).where(Issue.code == "duplicate")
+    others = select(Invoice).where(Invoice.document_id != document_id)
+    copies = session.exec(others.where(col(Invoice.number_key).in_(numbers), col(Invoice.id).in_(flagged))).all()
+    settled = col(Document.status).in_((Status.done, Status.failed))
+    if not session.exec(delete(Document).where(col(Document.id) == document_id, settled)).rowcount:
+        return False
+    for copy in copies:
+        edited = any(copy.evidence.get(field, {}).get("corrected") for field in ("invoice_number", "supplier_name"))
+        recheck(session, [copy], confidences(session, copy.document_id, copy.first_page, copy.last_page), edited)
+    return True
 
 
 def approve(invoice: Invoice) -> None:

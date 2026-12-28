@@ -57,6 +57,7 @@ What the evaluation changed in the way documents are read is in [AI_DISCLOSURE.m
 | Amounts, dates, currencies, Bangla digits | `api/app/values.py` |
 | Validation rules | `api/app/checks.py` |
 | Cross-checking two documents | `api/app/compare.py` |
+| The Excel and CSV files | `api/app/export.py` |
 | Search and filters | `api/app/search.py` |
 | Routes, and what they accept and return | `api/app/main.py`, `api/app/responses.py` |
 | Screens | `web/src/pages` |
@@ -104,7 +105,7 @@ The system is complete for the brief. A company that puts real invoices into it 
 |---|---|
 | Backups of the database **and** the file volume | One without the other is of little use |
 | HTTPS in front of the API, with `HTTPS_ONLY=true` | The session cookie must not travel in the clear |
-| A way to delete a document, and a rule for how long files are kept | There is no delete route today, and invoices hold personal data |
+| A rule for how long files are kept, and a record of who deleted what | People delete by hand today, and the history of a document goes with it |
 | Accounts and roles | Everyone who signs in can do everything, and there is no screen to add people |
 | A paid model key | A free Gemini key is throttled, and Google may use what is sent with it |
 | Alerts for failed documents and a growing queue | Today a person has to look at the Documents screen |
