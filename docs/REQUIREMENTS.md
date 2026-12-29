@@ -35,7 +35,7 @@ Where each requirement of the assessment is met and what shows it. File names le
 | 5. PDF, image, Excel and CSV pipelines | `readers.py`, `tables.py` |
 | 6. Automated tests and results | [TEST_RESULTS.md](TEST_RESULTS.md) |
 | 7. Evaluation with measured metrics | [EVALUATION.md](EVALUATION.md) |
-| 8. Recorded walkthrough | Submitted separately, to keep the repository small |
+| 8. Recorded walkthrough | [Video on YouTube](https://youtu.be/YEzgT_GbgP0) |
 | 9. AI prompts and disclosure | [AI_DISCLOSURE.md](AI_DISCLOSURE.md) |
 
 Performance, scale, reliability and security: [the 1,000-page run](EVALUATION.md#a-1000-page-pdf),

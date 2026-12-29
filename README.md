@@ -4,6 +4,8 @@ Upload invoices in any format, get checked data out. Docket reads PDFs, scans, p
 invoice with an AI model, **proves where on the page each value was printed**, checks the arithmetic, and hands only the
 doubtful ones to a person.
 
+**Walkthrough video:** [Watch on YouTube](https://youtu.be/YEzgT_GbgP0) (2 minutes)
+
 ![The landing page: a till prints invoices in white, yellow and pink copies, with one wrong total marked](docs/images/landing.png)
 
 ![Reviewing an invoice: each value sits beside a cut-out of the ink it was read from](docs/images/review.png)
