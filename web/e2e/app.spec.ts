@@ -252,11 +252,18 @@ test("exports the invoices and deletes a document for good", async () => {
   await sound("the question before a delete", 1440);
   await ask.getByRole("button", { name: "Keep it" }).click();
   await expect(ask).toBeHidden();
+  await page.route("**/api/documents?name=*", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
   await page.getByRole("button", { name: "Delete document" }).click();
   await ask.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Document deleted")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
+  expect(await row(page, "bundle-0.pdf").count(), "the old list is not shown while the new one is on its way").toBe(0);
   await expect(row(page, "ledger.xlsx")).toBeVisible();
   await expect(row(page, "bundle-0.pdf")).toHaveCount(0);
+  await page.unroute("**/api/documents?name=*");
 });
 
 test("says so when a document does not exist", async () => {

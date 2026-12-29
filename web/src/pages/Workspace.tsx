@@ -47,10 +47,9 @@ export function Workspace({ id }: { id: string }) {
   const remove = useMutation({
     mutationFn: () => ok(client.DELETE("/api/documents/{document_id}", { params: { path: { document_id: id } } })),
     onSuccess: () => {
+      cache.removeQueries({ type: "inactive" }); // or a list would show the document until it is read again
       tell("Document deleted", doc.data?.name);
       go("/documents", { replace: true });
-      // Lists are read again when they open. Reading at once would ask for the deleted document too.
-      return cache.invalidateQueries({ refetchType: "none" });
     },
   });
   const status = doc.data?.status;
