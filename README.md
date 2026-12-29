@@ -47,14 +47,18 @@ Tesseract, Gemini or Claude, and React 19. That is two processes and one databas
 cp .env.example .env
 ```
 
-Fill in `SECRET_KEY`, `POSTGRES_PASSWORD` and `ADMIN_PASSWORD` in `.env`. A model key is optional: without one the
-built-in rules do the reading. Then:
+Fill in `SECRET_KEY`, `POSTGRES_PASSWORD` and `ADMIN_PASSWORD` in `.env`. Add a `GEMINI_API_KEY` to get the accuracy
+above ([free key](https://aistudio.google.com/apikey), for test files only: see [Security](#security)). Without one the
+app still runs, but the built-in rules do the reading, and they get only 71% of the fields of the public scans right.
+Then:
 
 ```bash
 docker compose up --build
 ```
 
-Open <http://localhost:8000> and sign in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` you chose.
+Open <http://localhost:8000> and sign in with the `ADMIN_EMAIL` (`admin@example.com` unless you changed it) and the
+`ADMIN_PASSWORD` you chose. The first start creates this admin account, so there is nothing to register. Then follow the
+[first steps](#first-steps).
 The API documentation is at <http://localhost:8000/api/docs>.
 
 - **Memory:** give Docker at least 3 GB. With less, set `OCR_WORKERS=1` in `.env`: poor scans need up to 0.8 GB each
@@ -85,8 +89,8 @@ make dev                # http://localhost:5173
 
 | `LLM_MODEL` | Key it uses |
 |---|---|
-| `gemini-…`, such as `gemini-3.5-flash-lite` | `GEMINI_API_KEY` |
-| `claude-…`, such as `claude-opus-5-6` | `ANTHROPIC_API_KEY` |
+| `gemini-3.5-flash-lite`, the default, or another `gemini-…` | `GEMINI_API_KEY`. The accuracy above was measured with it |
+| `claude-…`, such as `claude-opus-5-6` | `ANTHROPIC_API_KEY`. Tested with a stand-in, not yet with the live API |
 | `rules` | None. Built-in pattern matching, good enough to try the app offline |
 
 The top bar shows which one is reading. Spreadsheets with recognisable columns never go to a model at all.
@@ -100,23 +104,32 @@ Read from `.env`. The first three have no default. The [complete list](api/app/c
 | `SECRET_KEY` | | Signs the session cookie. At least 32 characters |
 | `ADMIN_PASSWORD` | | For the first account, at least 12 characters. Used once: a later change here does nothing |
 | `POSTGRES_PASSWORD` | | For the database in Docker |
-| `ADMIN_EMAIL` | `admin@example.com` in `.env.example` | The first account |
-| `LLM_MODEL` | `claude-opus-5-6` | See above |
+| `ADMIN_EMAIL` | `admin@example.com` in `.env.example` | The first account, an admin. It adds the others on the People page |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | See above |
 | `OCR_WORKERS` | 2 | Pages one worker reads at once |
 | `AI_WORKERS` | 12 | Requests to the model one worker keeps open at once. Lower it if the provider refuses some |
 | `MAX_FILE_MB`, `MAX_PAGES` | 500, 5000 | The largest upload that is accepted |
 | `HTTPS_ONLY` | false | Set to true behind TLS |
 
-### Files to try
+### First steps
+
+After signing in, with the eight files in [`samples`](samples):
+
+1. **Upload.** Drop them all on the Documents page. `broken-cut.pdf` is refused with a reason, the others are read.
+2. **Correct.** Open `fault-total_mismatch.pdf`. Its total is wrong on purpose. Click the message, type the sum it names
+   and press Save. The checks run again and pass. **Approve** ends the review, and History shows who changed what.
+3. **See a duplicate.** `resent.jpg` is a photo of `digital-01.pdf`. The one that is read last is held for review.
+4. **Compare.** Choose `bundle-0.pdf` and `ledger.xlsx`: five invoices match, two differ, and each side has one the other
+   lacks.
+5. **Search.** On Invoices, look for `frozen fruit`. It finds the pages that sell frozen berries, by meaning. Export
+   saves the invoices that match the filters.
+6. **Add people.** The round button at the top right opens People. Give somebody an email address, a role and a first
+   password, and pass the password on yourself. There is no public sign-up, because invoices are private.
+
+More files, made by code, with the right answers beside them:
 
 ```bash
-cd api && uv run python -m evals.samples    # writes 56 labelled files to evals/data/synthetic
-```
-
-Upload them all. Then compare `bundle-0.pdf` with `ledger.xlsx`: five invoices match, two differ, and each side has one
-the other lacks.
-
-```bash
+cd api && uv run python -m evals.samples    # 56 files in evals/data/synthetic
 uv run python -m evals.bangla               # 35 Bangladeshi files in evals/data/bangla, after make setup
 ```
 
@@ -140,9 +153,9 @@ Every route needs the session cookie from `POST /api/login`, except login, logou
 |---|---|
 | `POST /api/documents` | Upload any number of files. Answers `202` at once, with a result per file |
 | `GET /api/documents` | List with status and progress. Filter by `status`, `name` and `needs_review` |
-| `GET /api/documents/{id}` | Progress, problems and full history |
+| `GET /api/documents/{id}` | Progress, problems, full history and the tokens the model used |
 | `POST /api/documents/{id}/reprocess` | Retry what failed, or start over if nothing did |
-| `DELETE /api/documents/{id}` | Delete the file and all that was read from it, for good. Not while it is processed |
+| `DELETE /api/documents/{id}` | Admins only. Delete the file and all that was read from it, for good. Not while it is processed |
 | `GET /api/documents/{id}/pages/{n}` and `/image` | Text with positions, and the page as a picture |
 | `GET /api/invoices` | Structured results. Filter by supplier, number, date, total, currency, review state |
 | `GET /api/invoices/export?format=` | Every invoice that matches the same filters, as `xlsx` or `csv` |
@@ -150,9 +163,13 @@ Every route needs the session cookie from `POST /api/login`, except login, logou
 | `PATCH /api/invoices/{id}` | Correct values or approve. All checks run again |
 | `GET /api/search?q=` | Keyword and semantic search, with the same filters |
 | `GET /api/compare?left=&right=` | Cross-check two documents |
+| `GET`, `POST /api/people`, `DELETE /api/people/{id}` | Admins only. The accounts, a new one, and closing one |
+| `GET /api/deletions` | Admins only. Who deleted which document, and when |
 
 ## Security
 
+- There are two roles. Reviewers upload, correct and approve. Only admins delete documents and add or remove people.
+  Every request looks the account up, so somebody who is removed is out at once.
 - Passwords are hashed with Argon2. Sessions are signed, HTTP-only, same-site cookies that last 12 hours. Ten failed
   sign-ins from one address lock it out for five minutes.
 - Uploads are identified by content, not by name, limited in size and pages, stored under their hash, and never served
@@ -172,9 +189,9 @@ Every route needs the session cookie from `POST /api/login`, except login, logou
 
 ## Known limits
 
-- One role: everyone who signs in can do everything. The first account comes from `.env`; there is no screen to add more.
-- A deleted document leaves no trace, not even a note of who deleted it. That and what else to add before real use is
-  listed in [DEVELOPMENT.md](docs/DEVELOPMENT.md#before-real-use).
+- Nobody can change a password or a role. An admin removes the account and adds it again.
+- Of a deleted document only its name, its number of invoices, who deleted it and when are kept. What to add before real
+  use is listed in [DEVELOPMENT.md](docs/DEVELOPMENT.md#before-real-use).
 - Failed sign-ins are counted per API process, so several API replicas each keep their own count.
 - Files live on a disk that the API and the workers share. Workers on several machines need a network volume.
 - The embedding model is English. Keyword search works in any language, and Bangla searches use only that.
