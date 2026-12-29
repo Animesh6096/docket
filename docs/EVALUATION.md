@@ -1,7 +1,7 @@
 # Evaluation
 
-Every number here was measured by running the system. [`report.py`](../api/evals/report.py) writes this file from the raw
-results in [`api/evals/results`](../api/evals/results), where every single miss is listed.
+Every number here was measured by running the system. [`report.py`](/api/evals/report.py) writes this file from the raw
+results in [`api/evals/results`](/api/evals/results), where every single miss is listed.
 
 Machine: Apple M2 laptop, 8 GB memory, no GPU. Times include OCR and the wait for the model. Gemini and the rules were
 measured with the final code, while the app and other work ran on the same laptop, so their times are longer than on a
@@ -58,7 +58,7 @@ and the misses count.
 
 ## Synthetic files
 
-Made by [`samples.py`](../api/evals/samples.py) to cover what the public set lacks: every file type, bundles, long
+Made by [`samples.py`](/api/evals/samples.py) to cover what the public set lacks: every file type, bundles, long
 invoices, three number and date formats, scans that are tilted, blurred and noisy, broken files, and invoices with one
 planted fault each. The labels are exact, but the layouts are simple, so read the accuracy as an upper bound.
 
@@ -103,7 +103,7 @@ row whose total was altered on purpose, so stopping that one was right.
 
 ## Bangladeshi invoices
 
-Made by [`bangla.py`](../api/evals/bangla.py) and drawn by a real browser, because Bangla letters join and change order:
+Made by [`bangla.py`](/api/evals/bangla.py) and drawn by a real browser, because Bangla letters join and change order:
 VAT challans (Mushak 6.3) and cash memos in Bangla with Bangla digits, the same challan with English digits, and English
 invoices in taka. Amounts use lakh commas (১২,৩৪,৫৬৭.০০). Each is there as a digital PDF and as a scan, one scan in four a
 bad one, plus registers in Excel and CSV with Bangla headings. No public labelled set of Bangla invoices was found, so

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     anthropic_api_key: str | None = None
     gemini_api_key: str | None = None
-    llm_model: str = "claude-opus-5-6"
+    llm_model: str = "gemini-3.5-flash-lite"
 
     data_dir: Path = Path("data")
     max_file_mb: int = 500  # a scan of 1,000 pages is often larger than 100 MB
