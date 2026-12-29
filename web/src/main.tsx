@@ -2,7 +2,7 @@ import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Menu } from "@base-ui/react/menu";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileStack, GitCompareArrows, LogOut, ReceiptText } from "lucide-react";
+import { FileStack, GitCompareArrows, LogOut, ReceiptText, Users } from "lucide-react";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Link, Redirect, Route, Switch, useLocation } from "wouter";
@@ -14,6 +14,7 @@ import { Invoices } from "./pages/Invoices";
 import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
+import { People } from "./pages/People";
 import { Workspace } from "./pages/Workspace";
 import { Toaster } from "./popups";
 import { ErrorNote, Loading, Logo } from "./ui";
@@ -34,6 +35,8 @@ const places = [
   { to: "/compare", name: "Compare", icon: GitCompareArrows },
 ];
 
+const entry = "mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-3 outline-none data-highlighted:bg-desk lg:min-h-9";
+
 /** Who is signed in, what reads the documents, and the way out. */
 const Account = ({ me, leave }: { me: Me; leave: () => void }) => (
   <Menu.Root>
@@ -53,7 +56,13 @@ const Account = ({ me, leave }: { me: Me; leave: () => void }) => (
             <p className="truncate font-medium">{me.email}</p>
             <p className="text-sm text-muted">Reading with {me.extractor}</p>
           </div>
-          <Menu.Item onClick={leave} className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-3 outline-none data-highlighted:bg-desk lg:min-h-9">
+          {me.role === "admin" && (
+            <Menu.LinkItem render={<Link href="/people" />} closeOnClick className={entry}>
+              <Users size={16} aria-hidden />
+              People
+            </Menu.LinkItem>
+          )}
+          <Menu.Item onClick={leave} className={entry}>
             <LogOut size={16} aria-hidden />
             Sign out
           </Menu.Item>
@@ -111,6 +120,7 @@ function App() {
   });
   if (me.isPending) return <Loading />;
   if (me.error) return <ErrorNote error={me.error} />;
+  const admin = me.data?.role === "admin";
   const inside = (page: ReactNode) => (me.data ? <Shell me={me.data}>{page}</Shell> : <Login />);
   return (
     <Switch>
@@ -119,9 +129,10 @@ function App() {
       </Route>
       <Route path="/login">{me.data ? <Redirect to="/documents" replace /> : <Login />}</Route>
       <Route path="/documents">{inside(<Documents />)}</Route>
-      <Route path="/documents/:id">{({ id }) => inside(<Workspace key={id} id={id} />)}</Route>
+      <Route path="/documents/:id">{({ id }) => inside(<Workspace key={id} id={id} admin={admin} />)}</Route>
       <Route path="/invoices">{inside(<Invoices />)}</Route>
       <Route path="/compare">{inside(<Compare />)}</Route>
+      <Route path="/people">{inside(admin ? <People me={me.data!} /> : <NotFound />)}</Route>
       <Route>
         {me.data ? (
           inside(<NotFound />)

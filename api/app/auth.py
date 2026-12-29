@@ -9,8 +9,8 @@ from pwdlib import PasswordHash
 from sqlmodel import Session, select
 
 from app.config import settings
-from app.db import engine
-from app.models import User
+from app.db import SessionDep, engine
+from app.models import Role, User
 
 hasher = PasswordHash.recommended()
 DUMMY = hasher.hash("no such user")
@@ -19,9 +19,11 @@ attempts: dict[str, deque[float]] = defaultdict(lambda: deque(maxlen=10))
 
 
 def ensure_admin() -> None:
+    """Without an admin nobody could add people. With one, a removed first account must not come back."""
     with Session(engine) as session:
-        if not session.exec(select(User).where(User.email == settings.admin_email)).first():
-            session.add(User(email=settings.admin_email, password_hash=hasher.hash(settings.admin_password)))
+        if not session.exec(select(User).where(User.role == Role.admin)).first():
+            password = hasher.hash(settings.admin_password)
+            session.add(User(email=settings.admin_email.lower(), password_hash=password, role=Role.admin))
             session.commit()
 
 
@@ -38,10 +40,25 @@ def verify(session: Session, email: str, password: str, client: str) -> User:
     return user
 
 
-def current_user(request: Request) -> str:
-    if email := request.session.get("email"):
-        return email
+def current_user(request: Request, session: SessionDep) -> User:
+    """Looked up on every request, so a removed account is out at once."""
+    if user := session.get(User, request.session.get("user", 0)):
+        return user
     raise HTTPException(401, "Sign in first.")
 
 
-UserDep = Annotated[str, Depends(current_user)]
+UserDep = Annotated[User, Depends(current_user)]
+
+
+def email_of(user: UserDep) -> str:
+    return user.email
+
+
+def admin_only(user: UserDep) -> str:
+    if user.role != Role.admin:
+        raise HTTPException(403, "Only an admin can do this.")
+    return user.email
+
+
+EmailDep = Annotated[str, Depends(email_of)]
+AdminDep = Annotated[str, Depends(admin_only)]

@@ -12,8 +12,10 @@ from PIL import Image
 from sqlalchemy import text
 from sqlmodel import Session
 
+from app.auth import ensure_admin
 from app.config import settings
 from app.main import app
+from app.models import Section
 from tests.conftest import drain, invoices, process, upload
 
 PRIVATE = [
@@ -44,6 +46,56 @@ def test_signing_out_and_forged_cookies(client: TestClient):
     client.post("/api/logout")
     assert client.get("/api/me").status_code == 401
     assert client.get("/api/me", headers={"Cookie": "session=eyJlbWFpbCI6ImEifQ==.x.y"}).status_code == 401
+
+
+ANA = {"email": " Ana@Example.com ", "password": "a-password-for-ana"}
+
+
+def test_an_admin_adds_and_removes_people(client: TestClient):
+    ana = client.post("/api/people", json=ANA).json()
+    assert ana["email"] == "ana@example.com" and ana["role"] == "reviewer"
+    assert client.post("/api/people", json=ANA).status_code == 409
+    for wrong in ({"password": "short"}, {"email": "not an address"}, {"role": "owner"}):
+        assert client.post("/api/people", json=ANA | {"email": "ben@example.com"} | wrong).status_code == 422
+    assert [p["email"] for p in client.get("/api/people").json()] == ["ana@example.com", settings.admin_email]
+    assert "password" not in client.get("/api/people").text
+
+    with TestClient(app) as hers:
+        assert hers.post("/api/login", json=ANA).json()["role"] == "reviewer"
+        assert hers.get("/api/documents").status_code == 200
+        assert client.delete(f"/api/people/{ana['id']}").status_code == 204
+        assert hers.get("/api/documents").status_code == 401, "a removed account is out at once"
+        assert client.post("/api/people", json=ANA).status_code == 201
+        assert hers.get("/api/documents").status_code == 401, "and an old session does not open a new account"
+
+
+def test_a_reviewer_cannot_manage_people_or_delete(client: TestClient, pdf):
+    (document,) = process(client, pdf())
+    ana = client.post("/api/people", json=ANA).json()
+    with TestClient(app) as hers:
+        hers.post("/api/login", json=ANA)
+        (invoice,) = invoices(hers, document)
+        assert hers.patch(f"/api/invoices/{invoice['id']}", json={"approved": True}).status_code == 200
+        refused = [
+            hers.get("/api/people"),
+            hers.post("/api/people", json=ANA | {"email": "ben@example.com", "role": "admin"}),
+            hers.delete(f"/api/people/{ana['id']}"),
+            hers.get("/api/deletions"),
+            hers.delete(f"/api/documents/{document['id']}"),
+        ]
+    assert {response.status_code for response in refused} == {403}
+    assert client.get(f"/api/documents/{document['id']}").json()["history"][-1]["actor"] == "ana@example.com"
+
+
+def test_an_admin_is_always_left(client: TestClient):
+    (me,) = client.get("/api/people").json()
+    assert client.delete(f"/api/people/{me['id']}").status_code == 409
+    assert client.delete("/api/people/0").status_code == 404
+    client.post("/api/people", json=ANA | {"role": "admin"})
+    client.post("/api/login", json=ANA)
+    assert client.delete(f"/api/people/{me['id']}").status_code == 204
+    ensure_admin()  # as every start does
+    assert [p["email"] for p in client.get("/api/people").json()] == ["ana@example.com"]
 
 
 def test_security_headers_and_cookie_flags(visitor: TestClient):
@@ -157,11 +209,23 @@ def test_page_text_and_image(client: TestClient, pdf):
     assert client.get(f"{path}/2").status_code == client.get(f"{path}/2/image").status_code == 404
 
 
+def test_the_tokens_of_a_document_are_added_up(client: TestClient, session: Session, pdf):
+    (document,) = process(client, pdf())
+    assert document["usage"] == []  # the built-in rules use none
+    for page, model in enumerate(("one", "one", "two"), start=2):
+        usage = {"model": model, "input_tokens": 1000, "output_tokens": page}
+        session.add(Section(document_id=document["id"], first_page=page, last_page=page, usage=usage))
+    session.commit()
+    usage = client.get(f"/api/documents/{document['id']}").json()["usage"]
+    assert sorted(tuple(row.values()) for row in usage) == [("one", 2000, 5), ("two", 1000, 4)]
+
+
 def test_a_document_cannot_be_reprocessed_compared_or_deleted_while_it_runs(client: TestClient, pdf):
     (item,) = upload(client, pdf())
     key = item["document"]["id"]
     assert client.post(f"/api/documents/{key}/reprocess").status_code == 409
     assert client.get("/api/compare", params={"left": key, "right": key}).status_code == 409
     assert client.delete(f"/api/documents/{key}").status_code == 409
+    assert client.get("/api/deletions").json()["total"] == 0  # refused, so not on record
     drain()
     assert client.get(f"/api/documents/{key}").json()["status"] == "done"

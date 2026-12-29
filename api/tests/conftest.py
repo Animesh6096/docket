@@ -14,6 +14,8 @@ for name in ("SECRET_KEY", "ADMIN_EMAIL", "ADMIN_PASSWORD"):  # so the tests run
 from app.config import settings  # noqa: E402
 
 settings.database_url = os.environ.get("TEST_DATABASE_URL", settings.database_url + "_test")
+# Tables go to a schema of their own. Emptying "public" would drop the vector extension, which only a superuser may add.
+settings.database_url += "?options=-csearch_path%3Ddocket_test%2Cpublic"
 settings.llm_model = "rules"
 settings.admin_email, settings.admin_password = "reviewer@example.com", "a-password-for-tests"
 
@@ -38,7 +40,7 @@ def samples(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def reset() -> None:
     with engine.begin() as connection:
-        connection.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+        connection.execute(text("DROP SCHEMA IF EXISTS docket_test CASCADE; CREATE SCHEMA docket_test"))
     command.upgrade(Config("alembic.ini"), "head")
 
 
@@ -52,7 +54,7 @@ def session(database: None, tmp_path: Path) -> Iterator[Session]:
     settings.data_dir = tmp_path
     auth.attempts.clear()
     with Session(engine) as session:
-        session.exec(text("TRUNCATE documents, users, procrastinate_jobs CASCADE"))
+        session.exec(text("TRUNCATE documents, users, deletions, procrastinate_jobs CASCADE"))
         session.commit()
         yield session
 

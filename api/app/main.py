@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
-from sqlalchemy import func, text
+from sqlalchemy import BigInteger, func, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
@@ -18,16 +18,18 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import search as finder
 from app import tasks
-from app.auth import UserDep, current_user, ensure_admin, verify
+from app.auth import AdminDep, EmailDep, UserDep, current_user, ensure_admin, hasher, verify
 from app.checks import ONE_AT_A_TIME, approve, confidences, recheck, remove
 from app.compare import Pair, compare
 from app.config import settings
 from app.db import SessionDep
 from app.export import TYPES, Format, to_csv, to_xlsx
-from app.models import Document, Event, Invoice, Issue, Page, Section, Status
+from app.models import Deletion, Document, Event, Invoice, Issue, Page, Section, Status, User
 from app.readers import Unreadable, page_image, sniff
 from app.responses import (
     Credentials,
+    DeletionList,
+    DeletionOut,
     DocumentDetail,
     DocumentList,
     DocumentOut,
@@ -36,8 +38,11 @@ from app.responses import (
     InvoiceOut,
     IssueOut,
     Me,
+    NewPerson,
     PageOut,
+    Person,
     Upload,
+    Usage,
 )
 
 MB = 1024 * 1024
@@ -83,8 +88,8 @@ async def secure(request: Request, call_next: Any) -> Response:
 @public.post("/login")
 def login(body: Credentials, request: Request, session: SessionDep) -> Me:
     user = verify(session, body.email, body.password, request.client.host if request.client else "")
-    request.session["email"] = user.email
-    return me(user.email)
+    request.session["user"] = user.id
+    return me(user)
 
 
 @public.post("/logout", status_code=204)
@@ -99,12 +104,53 @@ def health(session: SessionDep) -> dict[str, str]:
 
 
 @api.get("/me", tags=["session"])
-def me(email: UserDep) -> Me:
-    return Me(email=email, extractor=settings.llm_model if settings.llm_key else "built-in rules")
+def me(user: UserDep) -> Me:
+    reads = settings.llm_model if settings.llm_key else "built-in rules"
+    return Me(email=user.email, role=user.role, extractor=reads)
+
+
+@api.get("/people", tags=["people"])
+def list_people(session: SessionDep, _: AdminDep) -> list[Person]:
+    return [Person(**user.model_dump(warnings=False)) for user in session.exec(select(User).order_by(User.email))]
+
+
+@api.post("/people", status_code=201, tags=["people"])
+def add_person(body: NewPerson, session: SessionDep, _: AdminDep) -> Person:
+    values = {"email": body.email, "password_hash": hasher.hash(body.password), "role": body.role}
+    added = session.exec(insert(User).values(**values).on_conflict_do_nothing().returning(User.id)).first()
+    if not added:
+        raise HTTPException(409, "This email address already has an account.")
+    session.commit()
+    return Person(id=added[0], email=body.email, role=body.role)
+
+
+@api.delete("/people/{person_id}", status_code=204, tags=["people"])
+def remove_person(person_id: int, session: SessionDep, admin: AdminDep) -> None:
+    """Close an account and end its sessions. What the person did stays in the history of the documents."""
+    person = session.get(User, person_id)
+    if not person:
+        raise HTTPException(404, "Person not found.")
+    if person.email == admin:  # so there is always an admin left
+        raise HTTPException(409, "You cannot remove your own account.")
+    session.delete(person)
+    session.commit()
+
+
+@api.get("/deletions", tags=["people"])
+def list_deletions(
+    session: SessionDep,
+    _: AdminDep,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DeletionList:
+    """Who deleted which document, the latest first."""
+    rows = session.exec(select(Deletion).order_by(col(Deletion.id).desc()).limit(limit).offset(offset))
+    total = session.exec(select(func.count()).select_from(Deletion)).one()
+    return DeletionList(total=total, items=[DeletionOut(**row.model_dump()) for row in rows])
 
 
 @api.post("/documents", status_code=202, tags=["documents"], max_body_size=4 * settings.max_file_mb * MB)
-def upload(files: list[UploadFile], session: SessionDep, email: UserDep) -> list[Upload]:
+def upload(files: list[UploadFile], session: SessionDep, email: EmailDep) -> list[Upload]:
     """Queue any number of files. Each is accepted or refused on its own, and a file seen before is not run twice."""
     return [_accept(file, session, email) for file in files]
 
@@ -209,15 +255,22 @@ def get_document(document_id: uuid.UUID, session: SessionDep) -> DocumentDetail:
         select(Issue).where(Issue.document_id == document_id, col(Issue.invoice_id).is_(None)).order_by(col(Issue.id))
     )
     history = session.exec(select(Event).where(Event.document_id == document_id).order_by(col(Event.id)))
+    used = col(Section.usage)
+    model = used["model"].astext
+    tokens = (func.sum(used[name].astext.cast(BigInteger)) for name in ("input_tokens", "output_tokens"))
+    usage = session.exec(
+        select(model, *tokens).where(Section.document_id == document_id, model.is_not(None)).group_by(model)
+    )
     return DocumentDetail(
         **_with_progress(session, [document])[0].model_dump(),
         problems=[p.model_dump() for p in problems],
         history=[e.model_dump() for e in history],
+        usage=[Usage(model=name, input_tokens=read, output_tokens=written) for name, read, written in usage],
     )
 
 
 @api.post("/documents/{document_id}/reprocess", status_code=202, tags=["documents"])
-def reprocess(document_id: uuid.UUID, session: SessionDep, email: UserDep) -> DocumentOut:
+def reprocess(document_id: uuid.UUID, session: SessionDep, email: EmailDep) -> DocumentOut:
     document = session.get(Document, document_id, with_for_update=True) or _document(session, document_id)
     if document.status not in (Status.done, Status.failed):
         raise HTTPException(409, "The document is still being processed.")
@@ -232,13 +285,16 @@ def reprocess(document_id: uuid.UUID, session: SessionDep, email: UserDep) -> Do
 
 
 @api.delete("/documents/{document_id}", status_code=204, tags=["documents"])
-def delete_document(document_id: uuid.UUID, session: SessionDep) -> None:
-    """Delete the file and all that was read from it, for good."""
+def delete_document(document_id: uuid.UUID, session: SessionDep, admin: AdminDep) -> None:
+    """Delete the file and all that was read from it, for good. Only its name and who deleted it are kept."""
     document = _document(session, document_id)
+    invoices = _with_progress(session, [document])[0].invoices
+    note = Deletion(document_name=document.name, invoices=invoices, actor=admin)
     path = tasks.file_path(document)
     _hold_file(session, document.sha256)
     if not remove(session, document_id):
         raise HTTPException(409, "The document is still being processed.")
+    session.add(note)
     path.unlink(missing_ok=True)  # before the commit: if this fails the document is still listed and can be tried again
     session.commit()
 
@@ -337,7 +393,7 @@ def get_invoice(invoice_id: int, session: SessionDep) -> InvoiceOut:
 
 
 @api.patch("/invoices/{invoice_id}", tags=["invoices"])
-def correct_invoice(invoice_id: int, body: InvoiceChange, session: SessionDep, email: UserDep) -> InvoiceOut:
+def correct_invoice(invoice_id: int, body: InvoiceChange, session: SessionDep, email: EmailDep) -> InvoiceOut:
     """Save corrections and run every check again. The old and new values go into the history."""
     session.exec(ONE_AT_A_TIME)  # before the row, in the order a delete takes them, so the two cannot block each other
     invoice = session.get(Invoice, invoice_id, with_for_update=True)

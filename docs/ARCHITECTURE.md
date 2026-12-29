@@ -81,6 +81,14 @@ erDiagram
     int id PK
     text email UK
     text password_hash
+    text role "admin, reviewer"
+  }
+  deletions {
+    int id PK
+    text document_name "all that is left of the document"
+    int invoices
+    text actor
+    timestamptz created_at
   }
   documents {
     uuid id PK
@@ -152,7 +160,7 @@ erDiagram
 ```
 
 The queue adds its own `procrastinate_*` tables. Money is `NUMERIC` from the page to the screen and never passes through
-a float. The schema is created by [one migration](../api/migrations/versions/0001_initial_schema.py).
+a float. The schema is created by [the migrations](../api/migrations/versions).
 
 ## Decisions
 

@@ -17,7 +17,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext()).newPage();
   page.on("pageerror", (error) => complaints.push(error.message));
-  page.on("console", (line) => line.type() === "error" && !/status of 4(01|09)/.test(line.text()) && complaints.push(line.text()));
+  page.on("console", (line) => line.type() === "error" && !/status of 4(01|03|09)/.test(line.text()) && complaints.push(line.text()));
 });
 
 /** Nothing wider than the window, and no accessibility rule broken. */
@@ -197,7 +197,7 @@ test("every page fits every screen and passes the accessibility rules", async ()
   const bundle = await row(page, "bundle-0.pdf").getByRole("link").getAttribute("href");
   const ledger = await row(page, "ledger.xlsx").getByRole("link").getAttribute("href");
   const id = (href: string | null) => href!.split("/").pop();
-  const places = ["/", "/documents", bundle!, ledger!, "/invoices", "/invoices?q=frozen+fruit", `/compare?left=${id(bundle)}&right=${id(ledger)}`, "/nowhere"];
+  const places = ["/", "/documents", bundle!, ledger!, "/invoices", "/invoices?q=frozen+fruit", `/compare?left=${id(bundle)}&right=${id(ledger)}`, "/people", "/nowhere"];
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const place of places) {
@@ -264,6 +264,57 @@ test("exports the invoices and deletes a document for good", async () => {
   await expect(row(page, "ledger.xlsx")).toBeVisible();
   await expect(row(page, "bundle-0.pdf")).toHaveCount(0);
   await page.unroute("**/api/documents?name=*");
+});
+
+test("shows what the model used for a document", async () => {
+  await page.route("**/api/documents/*-*", async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), usage: [{ model: "a-model", input_tokens: 12000, output_tokens: 345 }] } });
+  });
+  await row(page, "ledger.xlsx").getByRole("link").click();
+  await page.getByText("12,345 AI tokens").click();
+  await expect(page.getByText("a-model read 12,000 tokens and wrote 345 to extract")).toBeVisible();
+  await sound("the tokens of a document", 1440);
+  await page.unroute("**/api/documents/*-*");
+});
+
+test("an admin adds a reviewer, who can work but not delete, and removes them again", async ({ browser }) => {
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "People" }).click();
+  await expect(page.getByRole("list", { name: "Deleted documents" }).getByRole("listitem")).toContainText(/bundle-0\.pdf.*reviewer@example\.com, with 8 invoices/s);
+  const form = page.getByRole("form", { name: "Add a person" });
+  const add = async (email: string) => {
+    await form.getByLabel("Email").fill(email);
+    await form.getByLabel("First password").fill("a-password-for-ana");
+    await form.getByRole("button", { name: "Add person" }).click();
+  };
+  await add("reviewer@example.com");
+  await expect(form.getByRole("alert")).toHaveText("This email address already has an account.");
+  await expect(form.getByLabel("Email"), "nothing has to be typed again").toHaveValue("reviewer@example.com");
+  await add("Ana@example.com");
+  await expect(row(page, "ana@example.com")).toContainText("Reviewer");
+  await expect(form.getByLabel("Email")).toHaveValue("");
+
+  const hers = await (await browser.newContext()).newPage();
+  await hers.goto("/login");
+  await hers.getByLabel("Email").fill("ana@example.com");
+  await hers.getByLabel("Password").fill("a-password-for-ana");
+  await hers.getByRole("button", { name: "Sign in" }).click();
+  await row(hers, "ledger.xlsx").getByRole("link").click();
+  await expect(hers.getByRole("button", { name: "Process again" })).toBeVisible();
+  await expect(hers.getByRole("button", { name: "Delete document" })).toHaveCount(0);
+  await hers.getByRole("button", { name: "Account" }).click();
+  await expect(hers.getByRole("menuitem")).toHaveText(["Sign out"]);
+  await hers.goto("/people");
+  await expect(hers.getByRole("heading", { level: 1 })).not.toHaveText("People");
+
+  await page.getByRole("button", { name: "Remove ana@example.com" }).click();
+  await expect(page.getByRole("button", { name: "Remove reviewer@example.com" })).toHaveCount(0); // not oneself
+  await page.getByRole("alertdialog", { name: "Remove this account?" }).getByRole("button", { name: "Remove" }).click();
+  await expect(row(page, "ana@example.com")).toHaveCount(0);
+  await hers.goto("/documents");
+  await expect(hers.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await hers.context().close();
 });
 
 test("says so when a document does not exist", async () => {

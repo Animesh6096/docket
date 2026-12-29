@@ -40,6 +40,7 @@ Most of these were found by running the system on real files, not by reading the
 | Updates did not show until the cache was cleared | Pages were sent without a caching rule | `no-cache` on everything but page pictures | Browser test "introduces itself to visitors" |
 | The landing page froze for seconds without a graphics chip | One trial drawing on the processor | The kind of chip is asked for first, and a still picture is shown instead | The browser tests run on such a machine in GitHub Actions |
 | Menus broke the security policy | The component library writes `<style>` elements | It is told not to. The styles are in our own CSS | Every browser test fails on a console error |
+| The tests failed for everyone who followed the README without Docker | Emptying the test database also dropped the vector extension, and only a superuser may add it again. Docker and GitHub Actions use one | The tests have a schema of their own and leave the extension alone | All tests, run as the role the README creates |
 | The search box jumped sideways on a tablet | The number of invoices arrived late and pushed a button to the next line | The number is left out at that width | Browser test "leaves the bars and filters where they are" |
 
 What the evaluation changed in the way documents are read is in [AI_DISCLOSURE.md](AI_DISCLOSURE.md#what-measuring-changed).
@@ -105,8 +106,8 @@ The system is complete for the brief. A company that puts real invoices into it 
 |---|---|
 | Backups of the database **and** the file volume | One without the other is of little use |
 | HTTPS in front of the API, with `HTTPS_ONLY=true` | The session cookie must not travel in the clear |
-| A rule for how long files are kept, and a record of who deleted what | People delete by hand today, and the history of a document goes with it |
-| Accounts and roles | Everyone who signs in can do everything, and there is no screen to add people |
+| A rule for how long files are kept | People delete by hand today |
+| A way to change a password | The admin who adds somebody knows their password |
 | A paid model key | A free Gemini key is throttled, and Google may use what is sent with it |
 | Alerts for failed documents and a growing queue | Today a person has to look at the Documents screen |
-| A view of the cost | The tokens of every request are stored in `sections.usage`, but no screen shows them |
+| A view of the cost | A document shows the tokens its extraction took. Splitting the file and failed tries are not counted, and nothing adds up a month or shows a price |

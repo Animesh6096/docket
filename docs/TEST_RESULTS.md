@@ -1,11 +1,13 @@
 # Test results
 
-Last run on 28 December 2026, on an Apple M2 laptop. Repeat it with `make test` and `make e2e`.
+Last run on 29 December 2026, on an Apple M2 laptop. Repeat it with `make test` and `make e2e`.
 
 | Suite | Passed | Failed | Time |
 |---|---:|---:|---:|
-| Backend, against a real PostgreSQL and the real queue | 142 | 0 | 61 s |
-| Browser, the whole app in Chromium | 16 | 0 | 60 s |
+| Backend, against a real PostgreSQL and the real queue | 150 | 0 | 4 min |
+| Browser, the whole app in Chromium | 18 | 0 | 3 min |
+
+The laptop was busy with other work. On 28 December, with nothing else running, each suite took a minute.
 
 Also run by hand on 25 December 2026:
 
@@ -17,6 +19,7 @@ Also run by hand on 25 December 2026:
 | 6 Bangladeshi files through `docker compose`, no AI | All done in 10 s, every total right, found by Bangla word and by number. One scan lost the first letter of its number |
 | `docker compose up --build` in a fresh clone, built without any cache, no AI key, `OCR_WORKERS=1` (27 December) | Built in 79 s. 9 sample files: 7 done with 34 invoices, 2 broken ones refused, 71 s |
 | Every step of the README without Docker, in a fresh clone | Works, all tests pass there too |
+| All backend tests with the ordinary database role the README creates (29 December) | Failed at first: resetting the test database needed a superuser. Fixed, all 150 pass |
 | The same, with four pages read at once | Failed: out of memory. Four scans were given up. The default is now two, and the README states the memory needed |
 | Worker killed (`kill -9`) with 8 jobs running | No file lost, all finished in 65 s |
 | A 1,000-page PDF, digital and scanned | See [the evaluation](EVALUATION.md#a-1000-page-pdf) |
@@ -98,11 +101,14 @@ pages at once.
 - Bangladeshi files from upload to search and cross check
 - Search by word meaning and filter
 
-**API, sign-in, search, corrections** (`test_api.py`, 29)
+**API, sign-in, search, corrections** (`test_api.py`, 37)
 
-- Everything but the door needs a session (14 cases)
+- Everything but the door needs a session (18 cases)
 - Wrong passwords are slowed down
 - Signing out and forged cookies
+- An admin adds and removes people
+- A reviewer cannot manage people or delete
+- An admin is always left
 - Security headers and cookie flags
 - Each file is judged on its own
 - A file name cannot leave the folder
@@ -113,6 +119,7 @@ pages at once.
 - Filters
 - Export as Excel and CSV
 - Page text and image
+- The tokens of a document are added up
 - A document cannot be reprocessed, compared or deleted while it runs
 
 ## Browser tests
@@ -131,5 +138,7 @@ pages at once.
 - Every page fits every screen and passes the accessibility rules
 - Scrolls the list and leaves the bars and filters where they are
 - Exports the invoices and deletes a document for good
+- Shows what the model used for a document
+- An admin adds a reviewer, who can work but not delete, and removes them again
 - Says so when a document does not exist
 - Signs out

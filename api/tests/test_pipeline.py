@@ -67,6 +67,8 @@ def test_a_deleted_document_leaves_nothing_behind(client, session: Session, samp
     for table in ("pages", "sections", "invoices", "issues", "events"):
         left = session.exec(text(f"SELECT count(*) FROM {table} WHERE document_id = '{first['id']}'")).scalar()
         assert left == 0, table
+    (note,) = client.get("/api/deletions").json()["items"]  # but who did it stays known
+    assert (note["document_name"], note["invoices"], note["actor"]) == ("digital-01.pdf", 1, tasks.settings.admin_email)
     (copy,) = invoices(client, again)  # its note named the deleted file, and it is the only one now
     assert "duplicate" not in [issue["code"] for issue in copy["issues"]] and copy["reviewed_at"]
     (back,) = process(client, samples / "digital-01.pdf")

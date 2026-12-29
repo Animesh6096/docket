@@ -106,6 +106,163 @@
     }
    }
   },
+  "/api/people": {
+   "get": {
+    "tags": [
+     "people"
+    ],
+    "summary": "List People",
+    "operationId": "list_people_api_people_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Person"
+         },
+         "type": "array",
+         "title": "Response List People Api People Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Add Person",
+    "operationId": "add_person_api_people_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewPerson"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Person"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/people/{person_id}": {
+   "delete": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Remove Person",
+    "description": "Close an account and end its sessions. What the person did stays in the history of the documents.",
+    "operationId": "remove_person_api_people__person_id__delete",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Person Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/deletions": {
+   "get": {
+    "tags": [
+     "people"
+    ],
+    "summary": "List Deletions",
+    "description": "Who deleted which document, the latest first.",
+    "operationId": "list_deletions_api_deletions_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeletionList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/documents": {
    "post": {
     "tags": [
@@ -295,7 +452,7 @@
      "documents"
     ],
     "summary": "Delete Document",
-    "description": "Delete the file and all that was read from it, for good.",
+    "description": "Delete the file and all that was read from it, for good. Only its name and who deleted it are kept.",
     "operationId": "delete_document_api_documents__document_id__delete",
     "parameters": [
      {
@@ -1254,6 +1411,7 @@
     "properties": {
      "email": {
       "type": "string",
+      "maxLength": 254,
       "title": "Email"
      },
      "password": {
@@ -1267,6 +1425,61 @@
      "password"
     ],
     "title": "Credentials"
+   },
+   "DeletionList": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/DeletionOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "items"
+    ],
+    "title": "DeletionList"
+   },
+   "DeletionOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "document_name": {
+      "type": "string",
+      "title": "Document Name"
+     },
+     "invoices": {
+      "type": "integer",
+      "title": "Invoices"
+     },
+     "actor": {
+      "type": "string",
+      "title": "Actor"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "document_name",
+     "invoices",
+     "actor",
+     "created_at"
+    ],
+    "title": "DeletionOut"
    },
    "Difference": {
     "properties": {
@@ -1404,6 +1617,13 @@
       },
       "type": "array",
       "title": "History"
+     },
+     "usage": {
+      "items": {
+       "$ref": "#/components/schemas/Usage"
+      },
+      "type": "array",
+      "title": "Usage"
      }
     },
     "type": "object",
@@ -1418,7 +1638,8 @@
      "created_at",
      "finished_at",
      "problems",
-     "history"
+     "history",
+     "usage"
     ],
     "title": "DocumentDetail"
    },
@@ -2219,6 +2440,9 @@
       "type": "string",
       "title": "Email"
      },
+     "role": {
+      "$ref": "#/components/schemas/Role"
+     },
      "extractor": {
       "type": "string",
       "title": "Extractor"
@@ -2227,9 +2451,36 @@
     "type": "object",
     "required": [
      "email",
+     "role",
      "extractor"
     ],
     "title": "Me"
+   },
+   "NewPerson": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+$",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 12,
+      "title": "Password"
+     },
+     "role": {
+      "$ref": "#/components/schemas/Role",
+      "default": "reviewer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "NewPerson"
    },
    "PageOut": {
     "properties": {
@@ -2373,6 +2624,36 @@
     ],
     "title": "Pair"
    },
+   "Person": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "role": {
+      "$ref": "#/components/schemas/Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "role"
+    ],
+    "title": "Person"
+   },
+   "Role": {
+    "type": "string",
+    "enum": [
+     "admin",
+     "reviewer"
+    ],
+    "title": "Role"
+   },
    "Side": {
     "properties": {
      "id": {
@@ -2488,6 +2769,30 @@
      "name"
     ],
     "title": "Upload"
+   },
+   "Usage": {
+    "properties": {
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "input_tokens": {
+      "type": "integer",
+      "title": "Input Tokens"
+     },
+     "output_tokens": {
+      "type": "integer",
+      "title": "Output Tokens"
+     }
+    },
+    "type": "object",
+    "required": [
+     "model",
+     "input_tokens",
+     "output_tokens"
+    ],
+    "title": "Usage",
+    "description": "Tokens one model read and wrote to extract the invoices. Splitting the file and failed tries are not counted."
    },
    "ValidationError": {
     "properties": {

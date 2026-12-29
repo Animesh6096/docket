@@ -72,6 +72,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List People */
+        get: operations["list_people_api_people_get"];
+        put?: never;
+        /** Add Person */
+        post: operations["add_person_api_people_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Person
+         * @description Close an account and end its sessions. What the person did stays in the history of the documents.
+         */
+        delete: operations["remove_person_api_people__person_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Deletions
+         * @description Who deleted which document, the latest first.
+         */
+        get: operations["list_deletions_api_deletions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents": {
         parameters: {
             query?: never;
@@ -106,7 +164,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Document
-         * @description Delete the file and all that was read from it, for good.
+         * @description Delete the file and all that was read from it, for good. Only its name and who deleted it are kept.
          */
         delete: operations["delete_document_api_documents__document_id__delete"];
         options?: never;
@@ -279,6 +337,29 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** DeletionList */
+        DeletionList: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["DeletionOut"][];
+        };
+        /** DeletionOut */
+        DeletionOut: {
+            /** Id */
+            id: number;
+            /** Document Name */
+            document_name: string;
+            /** Invoices */
+            invoices: number;
+            /** Actor */
+            actor: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** Difference */
         Difference: {
             /** Field */
@@ -342,6 +423,8 @@ export interface components {
             problems: components["schemas"]["IssueOut"][];
             /** History */
             history: components["schemas"]["EventOut"][];
+            /** Usage */
+            usage: components["schemas"]["Usage"][];
         };
         /**
          * DocumentList
@@ -583,8 +666,18 @@ export interface components {
         Me: {
             /** Email */
             email: string;
+            role: components["schemas"]["Role"];
             /** Extractor */
             extractor: string;
+        };
+        /** NewPerson */
+        NewPerson: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** @default reviewer */
+            role: components["schemas"]["Role"];
         };
         /** PageOut */
         PageOut: {
@@ -624,6 +717,19 @@ export interface components {
              */
             differences: components["schemas"]["Difference"][];
         };
+        /** Person */
+        Person: {
+            /** Id */
+            id: number;
+            /** Email */
+            email: string;
+            role: components["schemas"]["Role"];
+        };
+        /**
+         * Role
+         * @enum {string}
+         */
+        Role: "admin" | "reviewer";
         /** Side */
         Side: {
             /** Id */
@@ -656,6 +762,18 @@ export interface components {
             already_known: boolean;
             /** Error */
             error?: string | null;
+        };
+        /**
+         * Usage
+         * @description Tokens one model read and wrote to extract the invoices. Splitting the file and failed tries are not counted.
+         */
+        Usage: {
+            /** Model */
+            model: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -768,6 +886,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    list_people_api_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
+        };
+    };
+    add_person_api_people_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPerson"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_person_api_people__person_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deletions_api_deletions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

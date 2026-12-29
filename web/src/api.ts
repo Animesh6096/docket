@@ -13,6 +13,7 @@ export type HistoryEvent = Schemas["EventOut"];
 export type Pair = Schemas["Pair"];
 export type Hit = Schemas["Hit"];
 export type Me = Schemas["Me"];
+export type Person = Schemas["Person"];
 export type Box = [number, number, number, number];
 export type Proof = { text?: string; page: number; box: Box | null; corrected?: boolean };
 

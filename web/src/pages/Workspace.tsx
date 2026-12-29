@@ -22,7 +22,7 @@ function useInvoices(id: string, working: boolean, limit: number) {
   });
 }
 
-export function Workspace({ id }: { id: string }) {
+export function Workspace({ id, admin }: { id: string; admin: boolean }) {
   const [params, setParams] = useSearchParams();
   const [limit, setLimit] = useState(RAIL);
   const [waiting, setWaiting] = useState<Invoice | null>(null); // chosen while the open one has unsaved changes
@@ -89,11 +89,13 @@ export function Workspace({ id }: { id: string }) {
             <RotateCw size={16} aria-hidden />
             Process again
           </Button>
-          <Tip text="Delete document">
-            <Button aria-label="Delete document" className="px-3 text-pink-ink lg:px-2.5" onClick={() => setLeaving(true)} disabled={working || remove.isPending}>
-              <Trash2 size={16} aria-hidden />
-            </Button>
-          </Tip>
+          {admin && (
+            <Tip text="Delete document">
+              <Button aria-label="Delete document" className="px-3 text-pink-ink lg:px-2.5" onClick={() => setLeaving(true)} disabled={working || remove.isPending}>
+                <Trash2 size={16} aria-hidden />
+              </Button>
+            </Tip>
+          )}
         </div>
       </div>
       <div className="scroller mb-4 max-h-40 shrink-0 space-y-2 empty:hidden">
@@ -176,9 +178,13 @@ const happened: Record<string, (event: HistoryEvent) => string> = {
 const plain = (value: unknown) => (value == null ? "nothing" : Array.isArray(value) ? count(value.length, "line") : String(value));
 
 function History({ doc }: { doc: DocDetail }) {
+  const tokens = doc.usage.reduce((sum, { input_tokens, output_tokens }) => sum + input_tokens + output_tokens, 0);
   return (
     <details className="panel">
-      <summary className="min-h-11 px-4 py-2.5 font-semibold">History</summary>
+      <summary className="min-h-11 px-4 py-2.5 font-semibold">
+        History
+        {!!tokens && <span className="float-right font-normal text-muted">{count(tokens, "AI token")}</span>}
+      </summary>
       <ol className="space-y-3 border-t border-line p-4">
         {doc.history.toReversed().map((event, n) => (
           <li key={n} className="grid grid-cols-[7.5rem_1fr] gap-3">
@@ -198,6 +204,11 @@ function History({ doc }: { doc: DocDetail }) {
           </li>
         ))}
       </ol>
+      {doc.usage.map(({ model, input_tokens, output_tokens }) => (
+        <p key={model} className="border-t border-line px-4 py-2.5 text-sm text-muted">
+          <span className="font-mono">{model}</span> read {count(input_tokens, "token")} and wrote {output_tokens.toLocaleString("en")} to extract these invoices.
+        </p>
+      ))}
     </details>
   );
 }

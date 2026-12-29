@@ -29,11 +29,19 @@ class Status(StrEnum):
     failed = "failed"
 
 
+class Role(StrEnum):
+    admin = "admin"
+    reviewer = "reviewer"
+
+
 class User(SQLModel, table=True):
+    """Someone who can sign in. Only an admin adds and removes people, and deletes documents."""
+
     __tablename__ = "users"
     id: int | None = Field(default=None, primary_key=True)
-    email: str = Field(unique=True)
+    email: str = Field(unique=True)  # in small letters
     password_hash: str
+    role: Role = Field(sa_type=Text)
 
 
 class Document(SQLModel, table=True):
@@ -138,3 +146,14 @@ class Event(SQLModel, table=True):
     created_at: datetime = Field(
         default=None, sa_column=Column(DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False)
     )
+
+
+class Deletion(SQLModel, table=True):
+    """What is left of a deleted document: its name, and who deleted it."""
+
+    __tablename__ = "deletions"
+    id: int | None = Field(default=None, primary_key=True)
+    document_name: str
+    invoices: int
+    actor: str
+    created_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))
